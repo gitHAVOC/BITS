@@ -1,0 +1,182 @@
+"""Database helper functions. Route handlers call these instead of writing SQL inline."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from typing import Any, Dict, List, Optional
+
+from app.db import audit_event, now, reader, transaction
+
+
+class NotFound(Exception):
+    pass
+
+
+def _rows(rows: List[sqlite3.Row]) -> List[Dict[str, Any]]:
+    return [dict(row) for row in rows]
+
+
+# --- Changes ---------------------------------------------------------------
+
+
+def insert_change(
+    title: str, description: str, factors: Dict[str, int], score: float, level: str
+) -> int:
+    with transaction() as db:
+        cursor = db.execute(
+            """
+            INSERT INTO changes (title, description, impact, complexity, criticality, history,
+                                 risk_score, risk_level, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                title,
+                description,
+                factors["impact"],
+                factors["complexity"],
+                factors["criticality"],
+                factors["history"],
+                score,
+                level,
+                now(),
+            ),
+        )
+        change_id = int(cursor.lastrowid or 0)
+        audit_event(db, change_id, "CHANGE_CREATED", f"Score={score}; Level={level}")
+    return change_id
+
+
+def get_change(change_id: int) -> Dict[str, Any]:
+    with reader() as db:
+        row = db.execute("SELECT * FROM changes WHERE id = ?", (change_id,)).fetchone()
+    if not row:
+        raise NotFound("Change not found")
+    return dict(row)
+
+
+def list_changes() -> List[Dict[str, Any]]:
+    with reader() as db:
+        return _rows(db.execute("SELECT * FROM changes ORDER BY id DESC").fetchall())
+
+
+def update_change_risk(
+    change_id: int, factors: Dict[str, int], score: float, level: str, audit_details: str
+) -> None:
+    with transaction() as db:
+        db.execute(
+            """
+            UPDATE changes
+            SET impact=?, complexity=?, criticality=?, history=?, risk_score=?, risk_level=?
+            WHERE id=?
+            """,
+            (
+                factors["impact"],
+                factors["complexity"],
+                factors["criticality"],
+                factors["history"],
+                score,
+                level,
+                change_id,
+            ),
+        )
+        audit_event(db, change_id, "RISK_REASSESSED", audit_details)
+
+
+# --- Validations -----------------------------------------------------------
+
+
+def insert_validation(change_id: int, check_name: str, status: str, evidence: Optional[str]) -> int:
+    with transaction() as db:
+        cursor = db.execute(
+            """
+            INSERT INTO validations (change_id, check_name, status, evidence, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (change_id, check_name, status, evidence, now()),
+        )
+        audit_event(db, change_id, "VALIDATION_RECORDED", f"{check_name}: {status}")
+        return int(cursor.lastrowid or 0)
+
+
+def list_validations(change_id: int) -> List[Dict[str, Any]]:
+    with reader() as db:
+        return _rows(
+            db.execute(
+                "SELECT * FROM validations WHERE change_id = ? ORDER BY id DESC", (change_id,)
+            ).fetchall()
+        )
+
+
+# --- Pipeline runs ---------------------------------------------------------
+
+
+def insert_pipeline_run(change_id: int, fields: Dict[str, Any]) -> int:
+    with transaction() as db:
+        cursor = db.execute(
+            """
+            INSERT INTO pipeline_runs (change_id, build_status, approval_status,
+                                       deployment_status, verification_status,
+                                       rollback_status, details, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                change_id,
+                fields["build_status"],
+                fields["approval_status"],
+                fields["deployment_status"],
+                fields["verification_status"],
+                fields["rollback_status"],
+                fields.get("details"),
+                now(),
+            ),
+        )
+        audit_event(db, change_id, "PIPELINE_RECORDED", json.dumps(fields))
+        return int(cursor.lastrowid or 0)
+
+
+def list_pipeline_runs(change_id: int) -> List[Dict[str, Any]]:
+    with reader() as db:
+        return _rows(
+            db.execute(
+                "SELECT * FROM pipeline_runs WHERE change_id = ? ORDER BY id DESC", (change_id,)
+            ).fetchall()
+        )
+
+
+# --- Audit and reports -----------------------------------------------------
+
+
+def list_audit(change_id: int) -> List[Dict[str, Any]]:
+    with reader() as db:
+        return _rows(
+            db.execute(
+                "SELECT * FROM audit WHERE change_id = ? ORDER BY id ASC", (change_id,)
+            ).fetchall()
+        )
+
+
+def summary_counts() -> Dict[str, Any]:
+    with reader() as db:
+        total = db.execute("SELECT COUNT(*) AS n FROM changes").fetchone()["n"]
+        levels = db.execute(
+            "SELECT risk_level, COUNT(*) AS count FROM changes GROUP BY risk_level"
+        ).fetchall()
+        validations = db.execute(
+            "SELECT status, COUNT(*) AS count FROM validations GROUP BY status"
+        ).fetchall()
+        pipelines = db.execute(
+            "SELECT verification_status, COUNT(*) AS count FROM pipeline_runs "
+            "GROUP BY verification_status"
+        ).fetchall()
+    return {
+        "total_changes": total,
+        "risk_distribution": {row["risk_level"]: row["count"] for row in levels},
+        "validation_results": {row["status"]: row["count"] for row in validations},
+        "deployment_verification": {row["verification_status"]: row["count"] for row in pipelines},
+    }
+
+
+def all_changes_ascending() -> List[Dict[str, Any]]:
+    with reader() as db:
+        return _rows(db.execute("SELECT * FROM changes ORDER BY id ASC").fetchall())
