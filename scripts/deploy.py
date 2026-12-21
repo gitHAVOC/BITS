@@ -161,10 +161,16 @@ def deploy(
     config: Optional[VerifyConfig] = None,
     http: Any = None,
     sleep: Callable[[float], None] = time.sleep,
+    skip_verify: bool = False,
 ) -> int:
     previous = read_file(version_file(), DEFAULT_VERSION) or DEFAULT_VERSION
     write_file(backup_file(), previous)
     write_file(version_file(), version)
+    if skip_verify:
+        # Baseline behaviour for Experiments A and B: no verification, no rollback.
+        print(f"Deployed {version} (previous {previous}); verification skipped")
+        append_history("deploy", previous, version, "UNVERIFIED")
+        return EXIT_OK
     print(f"Deployed {version} (previous {previous}); verifying {url}/health")
     ok, reason = verify(url, version, config, http, sleep)
     if ok:
@@ -223,6 +229,11 @@ def parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
     )
     parser.add_argument("--reason", help="justification for --force")
     parser.add_argument("--api-url", help="framework base URL (overrides FRAMEWORK_URL)")
+    parser.add_argument(
+        "--skip-verify",
+        action="store_true",
+        help="baseline only (Experiments A/B): deploy without verification or rollback",
+    )
     parser.add_argument("--retries", type=int, help="verification retries (VERIFY_RETRIES)")
     parser.add_argument("--backoff", type=float, help="first retry delay, s (VERIFY_BACKOFF)")
     parser.add_argument("--timeout", type=float, help="per-request timeout, s (VERIFY_TIMEOUT)")
@@ -251,7 +262,7 @@ def main(argv: Optional[Sequence[str]] = None, http: Any = None) -> int:
                 return stop
         else:
             print("Note: no --change-id given, deployment gate not checked")
-        return deploy(args.version or "v2", args.url, cfg)
+        return deploy(args.version or "v2", args.url, cfg, skip_verify=args.skip_verify)
     if args.action == "verify":
         expected = args.version or read_file(version_file(), DEFAULT_VERSION) or DEFAULT_VERSION
         ok, reason = verify(args.url, expected, cfg)

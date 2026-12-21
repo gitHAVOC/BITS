@@ -225,6 +225,7 @@ pipeline {
                     " --build-status ${buildStatus} --approval-status ${APPROVAL_STATUS}" +
                     " --deployment-status ${DEPLOY_STATUS} --verification-status ${VERIFY_STATUS}" +
                     " --rollback-status ${ROLLBACK_STATUS}" +
+                    " --duration-ms ${currentBuild.duration}" +
                     " --details \"Jenkins build ${env.BUILD_NUMBER}: ${result}\""
                 )
                 if (rc != 0) {

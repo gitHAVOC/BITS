@@ -153,7 +153,7 @@ def test_write_file_is_atomic_and_leaves_no_tmp(tmp_path: Any) -> None:
 def test_main_parses_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: Dict[str, Any] = {}
 
-    def fake_deploy(version: str, url: str, cfg: d.VerifyConfig) -> int:
+    def fake_deploy(version: str, url: str, cfg: d.VerifyConfig, skip_verify: bool = False) -> int:
         seen.update(version=version, url=url, retries=cfg.retries, delay=cfg.delay)
         return 0
 
@@ -178,3 +178,12 @@ def test_verify_action(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFi
     assert d.main(["verify", "--url", "http://x", "--version", "v9"]) == 1
     assert calls == ["v4", "v9"]
     assert "Verification failed: checked" in capsys.readouterr().out
+
+
+def test_skip_verify_never_checks_or_rolls_back() -> None:
+    http = FakeHealth(unreachable=True)
+    assert d.deploy("v2-fault-crash", "http://x", FAST, http, no_sleep, skip_verify=True) == 0
+    assert http.calls == 0
+    assert d.read_file(d.version_file()) == "v2-fault-crash"
+    with open(d.history_file(), encoding="utf-8") as f:
+        assert f.read().split("\t")[3].strip() == "UNVERIFIED"

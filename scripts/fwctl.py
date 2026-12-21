@@ -42,6 +42,7 @@ def cmd_record_pipeline(api: ApiClient, args: argparse.Namespace) -> int:
         "verification_status": args.verification_status,
         "rollback_status": args.rollback_status,
         "details": args.details,
+        "duration_ms": args.duration_ms,
     }
     result = api.post(f"/api/changes/{args.change_id}/pipeline-runs", payload)
     print(f"pipeline run recorded: {result['pipeline_run_id']}")
@@ -95,6 +96,7 @@ def build_parser() -> argparse.ArgumentParser:
     pipe.add_argument("--verification-status", default="NOT_STARTED")
     pipe.add_argument("--rollback-status", default="NOT_REQUIRED")
     pipe.add_argument("--details", default=None)
+    pipe.add_argument("--duration-ms", type=int, default=None)
     pipe.set_defaults(func=cmd_record_pipeline)
     gate = sub.add_parser("gate", help="exit 0 if the deployment gate is open, 3 if closed")
     gate.add_argument("--change-id", type=int, required=True)

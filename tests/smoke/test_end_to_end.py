@@ -174,3 +174,70 @@ def test_gate_blocks_then_allows_real_deploy(framework: str, sample_app: str) ->
     allowed = run_script("scripts/deploy.py", "deploy", "--change-id", cid, *env_args)
     assert allowed.returncode == 0, allowed.stdout + allowed.stderr
     assert httpx.get(sample_app + "/health").json()["version"] == "v3"
+
+
+@pytest.mark.parametrize("mode", ["bad-health", "bad-version", "slow", "crash"])
+def test_each_fault_mode_triggers_rollback_and_is_recorded(
+    framework: str, tmp_path: Path, mode: str
+) -> None:
+    gen = start_service(
+        "sample_app.main",
+        {"VERSION_FILE": os.environ["VERSION_FILE"], "FAULT_SLOW_SECONDS": "2"},
+    )
+    sample = next(gen)
+    try:
+        cid = str(
+            httpx.post(
+                framework + "/api/changes",
+                json={
+                    "title": f"Fault {mode}",
+                    "description": "fault smoke",
+                    "impact": 10,
+                    "complexity": 10,
+                    "criticality": 10,
+                    "history": 10,
+                },
+            ).json()["change_id"]
+        )
+        result = run_script(
+            "scripts/deploy.py",
+            "deploy",
+            "--version",
+            f"v2-fault-{mode}",
+            "--url",
+            sample,
+            "--retries",
+            "1",
+            "--backoff",
+            "0.05",
+            "--timeout",
+            "1",
+        )
+        assert result.returncode == 1, result.stdout + result.stderr
+        assert "Rollback verified" in result.stdout
+        assert httpx.get(sample + "/health", timeout=5).json() == {"status": "UP", "version": "v1"}
+        recorded = run_script(
+            "scripts/fwctl.py",
+            "--api-url",
+            framework,
+            "record-pipeline",
+            "--change-id",
+            cid,
+            "--build-status",
+            "FAILED",
+            "--deployment-status",
+            "FAILED",
+            "--verification-status",
+            "FAILED",
+            "--rollback-status",
+            "SUCCESS",
+            "--details",
+            f"fault {mode}",
+            "--duration-ms",
+            "1234",
+        )
+        assert recorded.returncode == 0, recorded.stderr
+        run = httpx.get(f"{framework}/api/changes/{cid}/pipeline-runs").json()[0]
+        assert (run["rollback_status"], run["duration_ms"]) == ("SUCCESS", 1234)
+    finally:
+        gen.close()
