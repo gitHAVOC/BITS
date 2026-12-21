@@ -1,0 +1,25 @@
+# Render blueprint: the framework API (with its sample deployment target) as one web service,
+# built from this repository. Public demo profile: no API keys, jobs on, writes rate limited.
+# The test console on https://githavoc.github.io/ calls this service.
+services:
+  - type: web
+    name: bits-api
+    runtime: python
+    plan: free
+    branch: phase-10-console
+    buildCommand: pip install -r requirements.txt
+    startCommand: python scripts/serve.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: AUTH_ENABLED
+        value: "false"
+      - key: JOBS_ENABLED
+        value: "true"
+      - key: CORS_ORIGINS
+        value: "https://githavoc.github.io"
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "120"
+      - key: JOB_TIMEOUT
+        value: "600"
