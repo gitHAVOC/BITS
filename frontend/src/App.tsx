@@ -12,8 +12,9 @@ const NAV = [
   ["changes/new", "Register"],
   ["scenarios", "Scenarios"],
   ["target", "Target & jobs"],
-  ["connection", "Connection"],
 ] as const;
+// The backend URL is chosen automatically (VITE_API_BASE). The Connection page is not in the
+// navigation; it opens by itself only when the API cannot be reached or a key is needed.
 
 export function App() {
   const route = useRoute();
