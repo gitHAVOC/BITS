@@ -104,3 +104,15 @@ The dashboard charts are horizontal bars rendered as inline SVG by about 40 line
 
 ## D-033 The dashboard page is public; its data is not (Phase 6)
 `/dashboard/` is static HTML, CSS and JS with no data in it, so it is served without authentication. Every data call goes to the API with the key the user types; the key lives in a JavaScript variable only (no `localStorage`, no cookie), so a reload forgets it. A 401 brings the key form back.
+
+## D-034 Exit code 4: deployment not applied (Phase 7)
+With real targets the *switch* itself can fail (artifact missing, IIS access denied). That is different from "deployed, verification failed": nothing was activated, so there is nothing to roll back. `deploy.py` returns 4 in that case (and `package` returns 4 when it cannot create an artifact). Codes 0 to 3 keep their meaning for every adapter.
+
+## D-035 Adapter responsibilities (Phase 7)
+An adapter only activates a version, reports the active version, verifies (all adapters share `HttpVerifier`) and re-activates the previous version. Retries, exit codes, the bounded version history and the gate stay in `deploy.py`, so they are identical across adapters, and the contract tests run the same scenarios against every non-IIS adapter. The local adapter keeps the v1.1 files (`VERSION_FILE`, `BACKUP_FILE`) and is the default, so the Part C run guide is unchanged.
+
+## D-036 Artifact pointer and previous-release marker (Phase 7)
+The artifact adapter switches `artifacts/current` with an atomic `os.replace` of a temporary relative symlink. On Windows without symlink rights it falls back to a directory junction (`mklink /J`), then to a copy. The release that was active before the last switch is stored in `artifacts/.previous`; rollback swaps the two, so repeated rollbacks alternate like the local adapter's backup file. Releases are never deleted by the adapter.
+
+## D-037 IIS adapter is unit-tested, not integration-tested here (Phase 7)
+No Windows/IIS host was available. All PowerShell goes through `CommandRunner`; the unit tests check the exact commands, quoting, error propagation, rollback and shared exit codes with a fake. A real round trip is the opt-in `@pytest.mark.iis` test (`RUN_IIS_TESTS=1`) and the manual procedure in `docs/IIS_STAGING.md`. Site and pool names are restricted to a safe character set and every value is passed as an escaped single-quoted PowerShell literal.

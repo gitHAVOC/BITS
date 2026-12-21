@@ -46,6 +46,8 @@ pipeline {
     parameters {
         string(name: 'CHANGE_ID', defaultValue: '1', description: 'Framework change ID')
         string(name: 'APP_VERSION', defaultValue: 'v2', description: 'Target application version')
+        choice(name: 'DEPLOY_ADAPTER', choices: ['local', 'artifact', 'iis'],
+               description: 'Deployment target: version file, artifact directories, or IIS staging (Windows agent)')
     }
 
     environment {
@@ -176,13 +178,16 @@ pipeline {
                     // Exit codes: 0 ok, 1 verification failed + rollback ok,
                     //             2 rollback failed, 3 gate closed (nothing deployed).
                     def rc = runStatus(
-                        "${py()} scripts/deploy.py deploy --change-id ${params.CHANGE_ID} --version ${params.APP_VERSION} --url ${env.SAMPLE_APP_URL}"
+                        "${py()} scripts/deploy.py deploy --adapter ${params.DEPLOY_ADAPTER} --change-id ${params.CHANGE_ID} --version ${params.APP_VERSION} --url ${env.SAMPLE_APP_URL}"
                     )
                     if (rc == 0) {
                         DEPLOY_STATUS = 'SUCCESS'
                     } else if (rc == 3) {
                         DEPLOY_STATUS = 'BLOCKED'
                         error('Deployment refused by the gate')
+                    } else if (rc == 4) {
+                        DEPLOY_STATUS = 'FAILED'
+                        error('The deployment adapter could not apply the release (nothing switched)')
                     } else {
                         DEPLOY_STATUS = 'FAILED'
                         VERIFY_STATUS = 'FAILED'
@@ -197,13 +202,13 @@ pipeline {
             steps {
                 script {
                     def rc = runStatus(
-                        "${py()} scripts/deploy.py verify --version ${params.APP_VERSION} --url ${env.SAMPLE_APP_URL}"
+                        "${py()} scripts/deploy.py verify --adapter ${params.DEPLOY_ADAPTER} --version ${params.APP_VERSION} --url ${env.SAMPLE_APP_URL}"
                     )
                     if (rc == 0) {
                         VERIFY_STATUS = 'PASSED'
                     } else {
                         VERIFY_STATUS = 'FAILED'
-                        def rb = runStatus("${py()} scripts/deploy.py rollback --url ${env.SAMPLE_APP_URL}")
+                        def rb = runStatus("${py()} scripts/deploy.py rollback --adapter ${params.DEPLOY_ADAPTER} --url ${env.SAMPLE_APP_URL}")
                         ROLLBACK_STATUS = (rb == 0) ? 'SUCCESS' : 'FAILED'
                         error("Post-deployment verification failed; rollback ${ROLLBACK_STATUS}")
                     }
@@ -217,7 +222,7 @@ pipeline {
             script {
                 if (DEPLOY_STATUS == 'IN_PROGRESS') {
                     // Interrupted while deploy.py was running: restore the previous version.
-                    def rb = runStatus("${py()} scripts/deploy.py rollback --url ${env.SAMPLE_APP_URL}")
+                    def rb = runStatus("${py()} scripts/deploy.py rollback --adapter ${params.DEPLOY_ADAPTER} --url ${env.SAMPLE_APP_URL}")
                     DEPLOY_STATUS = 'FAILED'
                     ROLLBACK_STATUS = (rb == 0) ? 'SUCCESS' : 'FAILED'
                 }

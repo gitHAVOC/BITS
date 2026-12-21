@@ -153,7 +153,7 @@ def test_write_file_is_atomic_and_leaves_no_tmp(tmp_path: Any) -> None:
 def test_main_parses_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: Dict[str, Any] = {}
 
-    def fake_deploy(version: str, url: str, cfg: d.VerifyConfig, skip_verify: bool = False) -> int:
+    def fake_deploy(version: str, url: str, cfg: d.VerifyConfig, **kwargs: object) -> int:
         seen.update(version=version, url=url, retries=cfg.retries, delay=cfg.delay)
         return 0
 

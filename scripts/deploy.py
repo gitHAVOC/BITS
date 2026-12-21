@@ -4,13 +4,20 @@ Exit codes (deploy):   0 deployed and verified
                        1 verification failed, rollback succeeded (previous version verified)
                        2 verification failed and rollback also failed
                        3 refused: the deployment gate is closed (see --change-id)
+                       4 the adapter could not apply the deployment (nothing was switched)
 Exit codes (rollback): 0 previous version restored and verified, 2 rollback failed
 Exit codes (verify):   0 target reports UP and the expected version, 1 it does not
+Exit codes (package):  0 artifact created, 4 it could not be created (artifact adapter)
 
 With ``--change-id`` the deploy first asks the framework's gate. If the gate is closed the
 deploy is refused (exit 3) unless ``--force --reason "..."`` is given, which records a loud
 GATE_OVERRIDDEN audit event before deploying. The gate fails closed: if the API cannot be
 reached, the deploy is refused.
+
+How a version is activated is the adapter's job (``--adapter`` or ``DEPLOY_ADAPTER``):
+``local`` (version file, default), ``artifact`` (versioned directories + ``current``
+pointer) or ``iis`` (IIS staging site physical path). Retries, exit codes, the version
+history and the gate are the same for every adapter.
 """
 
 from __future__ import annotations
@@ -29,38 +36,44 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts._common import ApiClient, ScriptError, framework_url, new_http
+from scripts.adapters import (
+    AdapterError,
+    DeploymentAdapter,
+    HttpVerifier,
+)
+from scripts.adapters.local import (
+    DEFAULT_VERSION,
+    LocalVersionFileAdapter,
+    backup_file,
+    read_file,
+    version_file,
+    write_file,
+)
 
-EXIT_OK, EXIT_ROLLED_BACK, EXIT_ROLLBACK_FAILED, EXIT_GATE_DENIED = 0, 1, 2, 3
-DEFAULT_VERSION = "v1"
+EXIT_OK, EXIT_ROLLED_BACK, EXIT_ROLLBACK_FAILED, EXIT_GATE_DENIED, EXIT_DEPLOY_ERROR = (
+    0,
+    1,
+    2,
+    3,
+    4,
+)
+ADAPTERS = ("local", "artifact", "iis")
 HISTORY_LIMIT_DEFAULT = 100
 
-
-def version_file() -> str:
-    return os.environ.get("VERSION_FILE", "data/current_version.txt")
-
-
-def backup_file() -> str:
-    return os.environ.get("BACKUP_FILE", "data/previous_version.txt")
+__all__ = [
+    "DEFAULT_VERSION",
+    "backup_file",
+    "deploy",
+    "read_file",
+    "rollback",
+    "verify",
+    "version_file",
+    "write_file",
+]
 
 
 def history_file() -> str:
     return os.environ.get("VERSION_HISTORY_FILE", "data/version_history.txt")
-
-
-def write_file(path: str, value: str) -> None:
-    """Atomic write: readers see the old or the new value, never a partial file."""
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    tmp = f"{path}.tmp"
-    with open(tmp, "w", encoding="utf-8") as file:
-        file.write(value)
-    os.replace(tmp, path)
-
-
-def read_file(path: str, default: Optional[str] = None) -> Optional[str]:
-    if not os.path.exists(path):
-        return default
-    with open(path, encoding="utf-8") as file:
-        return file.read().strip()
 
 
 def append_history(action: str, from_version: str, to_version: str, result: str) -> None:
@@ -91,22 +104,44 @@ class VerifyConfig:
         )
 
 
+def make_verifier(
+    url: str,
+    config: Optional[VerifyConfig] = None,
+    http: Any = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> HttpVerifier:
+    cfg = config or VerifyConfig.from_env()
+    return HttpVerifier(
+        url, cfg.retries, cfg.delay, cfg.timeout, http if http is not None else new_http(), sleep
+    )
+
+
+def make_adapter(
+    name: Optional[str],
+    url: str,
+    config: Optional[VerifyConfig] = None,
+    http: Any = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> DeploymentAdapter:
+    chosen = (name or os.environ.get("DEPLOY_ADAPTER") or "local").lower()
+    verifier = make_verifier(url, config, http, sleep)
+    if chosen == "local":
+        return LocalVersionFileAdapter(verifier)
+    if chosen == "artifact":
+        from scripts.adapters.artifact import ArtifactDirectoryAdapter
+
+        return ArtifactDirectoryAdapter(verifier)
+    if chosen == "iis":
+        from scripts.adapters.iis import IISStagingAdapter
+
+        return IISStagingAdapter(verifier)
+    raise ScriptError(f"unknown adapter {chosen!r}; use one of {', '.join(ADAPTERS)}")
+
+
 def check_once(http: Any, url: str, expected: str, timeout: float) -> Tuple[bool, str]:
-    try:
-        response = http.get(f"{url.rstrip('/')}/health", timeout=timeout)
-    except Exception as exc:
-        return False, f"health endpoint unreachable: {type(exc).__name__}"
-    if response.status_code != 200:
-        return False, f"health endpoint returned HTTP {response.status_code}"
-    try:
-        body = response.json()
-    except ValueError:
-        return False, "health endpoint returned non-JSON"
-    if body.get("status") != "UP":
-        return False, f"status is {body.get('status')!r}, expected 'UP'"
-    if body.get("version") != expected:
-        return False, f"version is {body.get('version')!r}, expected {expected!r}"
-    return True, f"status UP, version {expected}"
+    """One /health probe, no retries (used by the benchmark's independent oracle)."""
+    result = HttpVerifier(url, retries=0, timeout=timeout, http=http).check_once(expected)
+    return result.ok, result.reason
 
 
 def verify(
@@ -117,17 +152,8 @@ def verify(
     sleep: Callable[[float], None] = time.sleep,
 ) -> Tuple[bool, str]:
     """Retry with exponential backoff; a service may need a moment to come up."""
-    cfg = config or VerifyConfig.from_env()
-    client = http if http is not None else new_http()
-    reason = "not attempted"
-    attempts = max(1, cfg.retries + 1)
-    for attempt in range(1, attempts + 1):
-        ok, reason = check_once(client, url, expected, cfg.timeout)
-        if ok:
-            return True, reason
-        if attempt < attempts:
-            sleep(cfg.delay * (2 ** (attempt - 1)))
-    return False, f"{reason} (after {attempts} attempts)"
+    result = make_verifier(url, config, http, sleep).verify(expected)
+    return result.ok, result.reason
 
 
 def rollback(
@@ -135,22 +161,25 @@ def rollback(
     config: Optional[VerifyConfig] = None,
     http: Any = None,
     sleep: Callable[[float], None] = time.sleep,
+    adapter: Optional[DeploymentAdapter] = None,
 ) -> int:
-    previous = read_file(backup_file())
-    current = read_file(version_file(), DEFAULT_VERSION) or DEFAULT_VERSION
-    if previous is None:
-        print("Rollback failed: no previous version backup is available")
-        append_history("rollback", current, "?", "FAILED: no backup")
+    target = adapter or make_adapter(None, url or "", config, http, sleep)
+    current = target.current_version()
+    try:
+        target.rollback()
+    except AdapterError as exc:
+        print(f"Rollback failed: {exc}")
+        append_history("rollback", current, "?", f"FAILED: {exc}")
         return EXIT_ROLLBACK_FAILED
-    write_file(version_file(), previous)
+    previous = target.current_version()
     print(f"Restored previous version: {previous}")
     if url:
-        ok, reason = verify(url, previous, config, http, sleep)
-        if not ok:
-            print(f"Rollback verification failed: {reason}")
-            append_history("rollback", current, previous, f"FAILED: {reason}")
+        result = target.verify(previous)
+        if not result.ok:
+            print(f"Rollback verification failed: {result.reason}")
+            append_history("rollback", current, previous, f"FAILED: {result.reason}")
             return EXIT_ROLLBACK_FAILED
-        print(f"Rollback verified: {reason}")
+        print(f"Rollback verified: {result.reason}")
     append_history("rollback", current, previous, "SUCCESS")
     return EXIT_OK
 
@@ -162,24 +191,30 @@ def deploy(
     http: Any = None,
     sleep: Callable[[float], None] = time.sleep,
     skip_verify: bool = False,
+    adapter: Optional[DeploymentAdapter] = None,
 ) -> int:
-    previous = read_file(version_file(), DEFAULT_VERSION) or DEFAULT_VERSION
-    write_file(backup_file(), previous)
-    write_file(version_file(), version)
+    target = adapter or make_adapter(None, url, config, http, sleep)
+    previous = target.current_version()
+    try:
+        target.deploy(version)
+    except AdapterError as exc:
+        print(f"Deployment could not be applied ({target.name}): {exc}")
+        append_history("deploy", previous, version, f"NOT_APPLIED: {exc}")
+        return EXIT_DEPLOY_ERROR
     if skip_verify:
         # Baseline behaviour for Experiments A and B: no verification, no rollback.
         print(f"Deployed {version} (previous {previous}); verification skipped")
         append_history("deploy", previous, version, "UNVERIFIED")
         return EXIT_OK
-    print(f"Deployed {version} (previous {previous}); verifying {url}/health")
-    ok, reason = verify(url, version, config, http, sleep)
-    if ok:
-        print(f"Deployment successful: {version} ({reason})")
+    print(f"Deployed {version} (previous {previous}) via {target.name}; verifying {url}/health")
+    result = target.verify(version)
+    if result.ok:
+        print(f"Deployment successful: {version} ({result.reason})")
         append_history("deploy", previous, version, "SUCCESS")
         return EXIT_OK
-    print(f"Deployment verification failed: {reason}. Initiating rollback...")
-    append_history("deploy", previous, version, f"VERIFICATION_FAILED: {reason}")
-    if rollback(url, config, http, sleep) == EXIT_OK:
+    print(f"Deployment verification failed: {result.reason}. Initiating rollback...")
+    append_history("deploy", previous, version, f"VERIFICATION_FAILED: {result.reason}")
+    if rollback(url, config, http, sleep, adapter=target) == EXIT_OK:
         return EXIT_ROLLED_BACK
     return EXIT_ROLLBACK_FAILED
 
@@ -214,13 +249,14 @@ def check_gate(
 
 def parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Deployment & Rollback Controller")
-    parser.add_argument("action", choices=["deploy", "rollback", "verify"])
+    parser.add_argument("action", choices=["deploy", "rollback", "verify", "package"])
     parser.add_argument(
         "--version",
         default=None,
-        help="version to deploy (default v2) or verify (default: current)",
+        help="version to deploy (default v2), verify (default: current) or package",
     )
     parser.add_argument("--url", default=os.environ.get("SAMPLE_APP_URL", "http://127.0.0.1:9000"))
+    parser.add_argument("--adapter", choices=ADAPTERS, help="deployment target (DEPLOY_ADAPTER)")
     parser.add_argument("--change-id", type=int, help="check this change's deployment gate first")
     parser.add_argument(
         "--force",
@@ -242,6 +278,8 @@ def parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
         parser.error("--force requires --reason")
     if args.force and args.change_id is None:
         parser.error("--force only makes sense with --change-id")
+    if args.action == "package" and not args.version:
+        parser.error("package requires --version")
     return args
 
 
@@ -254,21 +292,39 @@ def main(argv: Optional[Sequence[str]] = None, http: Any = None) -> int:
         cfg.delay = args.backoff
     if args.timeout is not None:
         cfg.timeout = args.timeout
-    if args.action == "deploy":
-        if args.change_id is not None:
-            api = ApiClient(framework_url(args.api_url), http)
-            stop = check_gate(args.change_id, api, args.force, args.reason)
-            if stop is not None:
-                return stop
-        else:
-            print("Note: no --change-id given, deployment gate not checked")
-        return deploy(args.version or "v2", args.url, cfg, skip_verify=args.skip_verify)
-    if args.action == "verify":
-        expected = args.version or read_file(version_file(), DEFAULT_VERSION) or DEFAULT_VERSION
-        ok, reason = verify(args.url, expected, cfg)
-        print(f"Verification {'passed' if ok else 'failed'}: {reason}")
-        return EXIT_OK if ok else 1
-    return rollback(args.url, cfg)
+    try:
+        if args.action == "deploy":
+            if args.change_id is not None:
+                api = ApiClient(framework_url(args.api_url), http)
+                stop = check_gate(args.change_id, api, args.force, args.reason)
+                if stop is not None:
+                    return stop
+            else:
+                print("Note: no --change-id given, deployment gate not checked")
+            adapter = make_adapter(args.adapter, args.url, cfg) if args.adapter else None
+            return deploy(
+                args.version or "v2", args.url, cfg, skip_verify=args.skip_verify, adapter=adapter
+            )
+        if args.action == "verify":
+            adapter = make_adapter(args.adapter, args.url, cfg)
+            expected = args.version or adapter.current_version()
+            ok, reason = verify(args.url, expected, cfg)
+            print(f"Verification {'passed' if ok else 'failed'}: {reason}")
+            return EXIT_OK if ok else 1
+        if args.action == "package":
+            from scripts.adapters.artifact import ArtifactDirectoryAdapter
+
+            packager = ArtifactDirectoryAdapter(make_verifier(args.url, cfg))
+            print(f"Packaged {packager.package(args.version)}")
+            return EXIT_OK
+        adapter = make_adapter(args.adapter, args.url, cfg) if args.adapter else None
+        return rollback(args.url, cfg, adapter=adapter)
+    except AdapterError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_DEPLOY_ERROR
+    except ScriptError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return exc.code
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ can touch ``data/framework.db`` (CLAUDE.md invariant 5). Markers are assigned by
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Callable, Dict, Iterator
 
@@ -26,7 +27,11 @@ TIER_FACTORS = {"LOW": LOW, "MEDIUM": MEDIUM, "HIGH": HIGH}
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list) -> None:
+    run_iis = os.environ.get("RUN_IIS_TESTS") == "1"
+    skip_iis = pytest.mark.skip(reason="needs a Windows host with IIS (set RUN_IIS_TESTS=1)")
     for item in items:
+        if "iis" in item.keywords and not run_iis:
+            item.add_marker(skip_iis)
         parts = Path(str(item.fspath)).parts
         for directory, marker in MARKER_BY_DIR.items():
             if directory in parts:
@@ -43,6 +48,8 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.delenv("INJECT_FAILURE", raising=False)
     monkeypatch.delenv("FAULT_MODE", raising=False)
     monkeypatch.delenv("FRAMEWORK_API_KEY", raising=False)
+    monkeypatch.delenv("DEPLOY_ADAPTER", raising=False)
+    monkeypatch.delenv("ARTIFACT_ROOT", raising=False)
     # Development profile by default; tests/integration/test_auth.py turns auth on.
     monkeypatch.setenv("AUTH_ENABLED", "false")
     monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "1000000")

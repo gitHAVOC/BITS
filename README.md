@@ -13,7 +13,7 @@ the pipeline.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt -r requirements-dev.txt  # or: make install
-pytest                                                   # expected: 273 passed
+pytest                                                   # expected: 301 passed, 1 skipped
 ```
 
 Python 3.9 to 3.12 are supported (see `docs/DECISIONS.md` D-001).
@@ -132,6 +132,22 @@ point), so 40.00 and 70.00 are classified exactly (`app/risk.py`, constants `WEI
 | expanded_smoke_tests | `pytest -m smoke` (`tests/smoke/`: real services on ephemeral ports) |
 | manual_approval | recorded as SKIPPED by the runner; enforced by the pipeline approval gate |
 
+## Deployment adapters
+
+`scripts/deploy.py --adapter local|artifact|iis` (or `DEPLOY_ADAPTER`) chooses how a version is
+activated; retries, exit codes, history and the gate are identical for all three.
+
+```bash
+# Versioned artifact directories with an atomic "current" pointer
+export ARTIFACT_ROOT=artifacts DEPLOY_ADAPTER=artifact
+python scripts/deploy.py package --version v2
+ARTIFACT_ROOT=artifacts uvicorn sample_app.main:app --port 9000   # serves artifacts/current
+python scripts/deploy.py deploy --version v2 --url http://127.0.0.1:9000
+```
+
+IIS staging (Windows): `IIS_SITE_NAME`, `IIS_APP_POOL`, `IIS_RELEASES_ROOT`, `IIS_STATE_FILE`;
+see `docs/IIS_STAGING.md`.
+
 ## Instrumentation and fault injection
 
 - Every validation row stores `duration_ms`, `mode` (`risk-based` or `conventional`) and the
@@ -149,7 +165,7 @@ point), so 40.00 and 70.00 are classified exactly (`app/risk.py`, constants `WEI
 | Script | Codes |
 |---|---|
 | `validate.py` | 0 all passed, 1 a check failed (later checks recorded SKIPPED), 2 usage or API error |
-| `deploy.py deploy` | 0 deployed and verified, 1 verification failed and rollback succeeded, 2 rollback also failed, 3 refused by the gate |
+| `deploy.py deploy` | 0 deployed and verified, 1 verification failed and rollback succeeded, 2 rollback also failed, 3 refused by the gate, 4 not applied by the adapter |
 | `deploy.py rollback` | 0 restored and verified, 2 failed |
 | `deploy.py verify` | 0 healthy with the expected version, 1 not |
 | `fwctl.py gate` | 0 gate open, 3 closed |

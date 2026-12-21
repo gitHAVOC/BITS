@@ -16,9 +16,7 @@ BASE = ["--api-url", "http://testserver"]
 @pytest.fixture
 def no_real_deploy(monkeypatch: pytest.MonkeyPatch) -> list:
     calls: list = []
-    monkeypatch.setattr(
-        d, "deploy", lambda version, url, cfg, skip_verify=False: calls.append(version) or 0
-    )
+    monkeypatch.setattr(d, "deploy", lambda version, url, cfg, **kw: calls.append(version) or 0)
     return calls
 
 

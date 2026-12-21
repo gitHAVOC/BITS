@@ -349,3 +349,53 @@ def test_dashboard_page_is_public_but_data_is_not(tmp_path: Path) -> None:
         assert httpx.get(framework + "/api/changes?page=1").status_code == 401
     finally:
         gen.close()
+
+
+def test_artifact_adapter_against_live_app(tmp_path: Path) -> None:
+    root = tmp_path / "artifacts"
+    env = {**os.environ, "ARTIFACT_ROOT": str(root), "DEPLOY_ADAPTER": "artifact"}
+    for version in ("v1", "v2", "v3-fault-bad-version"):
+        packaged = subprocess.run(
+            [sys.executable, "scripts/deploy.py", "package", "--version", version],
+            cwd=str(REPO),
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        assert packaged.returncode == 0, packaged.stderr
+    gen = start_service("sample_app.main", {"ARTIFACT_ROOT": str(root)})
+    sample = next(gen)
+    try:
+
+        def deploy(version: str) -> subprocess.CompletedProcess:
+            return subprocess.run(
+                [
+                    sys.executable,
+                    "scripts/deploy.py",
+                    "deploy",
+                    "--version",
+                    version,
+                    "--url",
+                    sample,
+                    "--retries",
+                    "1",
+                    "--backoff",
+                    "0.05",
+                ],
+                cwd=str(REPO),
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=60,
+            )
+
+        assert deploy("v1").returncode == 0
+        assert deploy("v2").returncode == 0
+        assert httpx.get(sample + "/health").json() == {"status": "UP", "version": "v2"}
+        broken = deploy("v3-fault-bad-version")
+        assert broken.returncode == 1, broken.stdout
+        assert httpx.get(sample + "/health").json() == {"status": "UP", "version": "v2"}
+        assert os.readlink(root / "current") == "v2"
+    finally:
+        gen.close()
