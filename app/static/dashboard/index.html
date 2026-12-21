@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Change Validation Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#app">Skip to content</a>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Change Validation</span>
+    </div>
+    <nav aria-label="Views">
+      <a href="#/" data-route="queue">Change queue</a>
+      <a href="#/overview" data-route="overview">Overview</a>
+    </nav>
+    <div class="topbar-tools">
+      <span class="updated" id="updated" role="status">Not loaded yet</span>
+      <button type="button" class="ghost" id="refresh" aria-label="Refresh now">Refresh</button>
+      <button type="button" class="ghost" id="theme" aria-label="Switch colour theme">Theme</button>
+      <button type="button" class="ghost" id="signout" hidden>Forget key</button>
+    </div>
+  </header>
+
+  <section class="auth" id="auth" hidden aria-labelledby="auth-title">
+    <form id="auth-form" class="auth-card">
+      <h1 id="auth-title">API key required</h1>
+      <p>This framework requires an <code>X-API-Key</code>. The key stays in this tab's memory
+        only: it is not stored and is gone when you reload.</p>
+      <label for="key">API key</label>
+      <input id="key" name="key" type="password" autocomplete="off" spellcheck="false"
+             placeholder="bits_..." required>
+      <p class="error" id="auth-error" role="alert"></p>
+      <button type="submit" class="primary">Use key</button>
+    </form>
+  </section>
+
+  <main id="app" tabindex="-1" aria-busy="true">
+    <p class="muted">Loading...</p>
+  </main>
+
+  <footer class="footer">
+    Risk-Based Change Validation Framework · <a href="/docs">API docs</a>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

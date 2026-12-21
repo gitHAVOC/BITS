@@ -328,3 +328,24 @@ def test_scripts_authenticate_against_secured_framework(tmp_path: Path) -> None:
         assert (latest["approver"], latest["on_behalf_of"]) == ("jenkins-approvals", "alice")
     finally:
         gen.close()
+
+
+def test_dashboard_is_served(framework: str) -> None:
+    redirect = httpx.get(framework + "/dashboard", follow_redirects=False)
+    assert redirect.status_code in (307, 308)
+    page = httpx.get(framework + "/dashboard/")
+    assert page.status_code == 200
+    assert "text/html" in page.headers["content-type"]
+    assert '<main id="app"' in page.text
+    for asset in ("app.js", "styles.css"):
+        assert httpx.get(f"{framework}/dashboard/{asset}").status_code == 200
+
+
+def test_dashboard_page_is_public_but_data_is_not(tmp_path: Path) -> None:
+    gen = start_service("app.main", {"DB_PATH": os.environ["DB_PATH"], "AUTH_ENABLED": "true"})
+    framework = next(gen)
+    try:
+        assert httpx.get(framework + "/dashboard/").status_code == 200
+        assert httpx.get(framework + "/api/changes?page=1").status_code == 401
+    finally:
+        gen.close()

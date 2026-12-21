@@ -13,7 +13,7 @@ the pipeline.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt -r requirements-dev.txt  # or: make install
-pytest                                                   # expected: 259 passed
+pytest                                                   # expected: 276 passed
 ```
 
 Python 3.9 to 3.12 are supported (see `docs/DECISIONS.md` D-001).
@@ -82,6 +82,14 @@ python scripts/deploy.py verify --url http://127.0.0.1:9000
 python scripts/deploy.py rollback --url http://127.0.0.1:9000
 make run-flow                                        # all of the above in one go
 ```
+
+## Dashboard
+
+Open <http://127.0.0.1:8000/dashboard> while the API runs: change queue (filter by tier,
+sort, gate status), change detail (factor contributions, required checks with evidence,
+approvals, pipeline timeline, audit trail) and an overview (risk distribution, validation
+results, verification and rollbacks, validation time per experiment). It refreshes every
+10 seconds. With authentication on it asks for an API key and keeps it in memory only.
 
 ## Deployment gate (policy enforcement)
 

@@ -95,3 +95,12 @@ With authentication on, the approver stored on an approval is always the authent
 
 ## D-030 Audit actor through a context variable (Phase 5)
 The auth dependency is `async`, so the `ContextVar` it sets is copied into the threadpool that runs the synchronous route, and `audit_event()` reads the actor from it without every repository function gaining an `actor` parameter. Writes outside a request (key management) pass the actor explicitly.
+
+## D-031 Paging is opt-in on `GET /api/changes` (Phase 6)
+Without `page`/`page_size` the endpoint returns the plain v1.1 list (newest first), optionally filtered by `risk_level` and ordered by `sort`/`order`. Only when a page parameter is present does it return the envelope `{items, page, page_size, total, pages}`, whose items also carry `gate` (allowed, reasons) and `breakdown`. Defaults are unchanged, so existing clients are unaffected. `sort` is a closed `Literal` mapped to fixed SQL, so it cannot inject.
+
+## D-032 Inline SVG instead of Chart.js (Phase 6)
+The dashboard charts are horizontal bars rendered as inline SVG by about 40 lines of JavaScript, each with a `<title>` hover tooltip and a "Show as table" fallback. That keeps the page free of third-party code (no CDN, no supply-chain or CSP concern) and works offline. Colours follow the validated reference palette: tiers on an ordinal blue ramp, pass/fail in status colours always paired with an icon and a text label, experiments in categorical slots 1 to 3; light and dark are separately chosen values.
+
+## D-033 The dashboard page is public; its data is not (Phase 6)
+`/dashboard/` is static HTML, CSS and JS with no data in it, so it is served without authentication. Every data call goes to the API with the key the user types; the key lives in a JavaScript variable only (no `localStorage`, no cookie), so a reload forgets it. A 401 brings the key form back.

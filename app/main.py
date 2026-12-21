@@ -6,10 +6,12 @@ import csv
 import io
 import json
 from contextlib import asynccontextmanager
-from typing import AsyncIterator, Optional
+from pathlib import Path
+from typing import Any, AsyncIterator, Literal, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 
 from app import gate as gatemod
 from app import reports
@@ -27,7 +29,14 @@ from app.models import (
     ReassessRequest,
     ValidationRequest,
 )
-from app.risk import FACTORS, RISK_LEVELS, calculate_risk, get_policy, required_checks
+from app.risk import (
+    FACTORS,
+    RISK_LEVELS,
+    calculate_risk,
+    get_policy,
+    required_checks,
+    risk_breakdown,
+)
 
 __all__ = ["app", "calculate_risk", "get_policy", "initialize_db"]
 
@@ -45,6 +54,18 @@ app = FastAPI(
     version=APP_VERSION,
     lifespan=lifespan,
 )
+
+
+RiskLevel = Literal["LOW", "MEDIUM", "HIGH"]
+DASHBOARD_DIR = Path(__file__).resolve().parent / "static" / "dashboard"
+
+# The dashboard is static (no data in it); it calls the API with a key held in memory.
+app.mount("/dashboard/", StaticFiles(directory=str(DASHBOARD_DIR), html=True), name="dashboard")
+
+
+@app.get("/dashboard", include_in_schema=False)
+def dashboard_redirect() -> RedirectResponse:
+    return RedirectResponse(url="/dashboard/")
 
 
 # Role requirements (admin always passes). Writes are rate limited per API key.
@@ -80,6 +101,7 @@ def root() -> dict:
         "project": "Risk-Based Change Validation Framework",
         "version": APP_VERSION,
         "documentation": "/docs",
+        "dashboard": "/dashboard",
     }
 
 
@@ -102,13 +124,54 @@ def create_change(request: ChangeRequest) -> dict:
 
 
 @app.get("/api/changes", dependencies=[Depends(READ)])
-def list_changes() -> list:
-    return repo.list_changes()
+def list_changes(
+    risk_level: Optional[RiskLevel] = None,
+    page: Optional[int] = Query(default=None, ge=1),
+    page_size: Optional[int] = Query(default=None, ge=1, le=100),
+    sort: Literal["id", "created_at", "risk_score", "title"] = "id",
+    order: Literal["asc", "desc"] = "desc",
+) -> Any:
+    """Without ``page``/``page_size`` this returns the plain list, as in v1.1 (optionally
+    filtered by ``risk_level``). With either, it returns a page envelope whose items also
+    carry the gate decision and the factor breakdown (used by the dashboard)."""
+    descending = order == "desc"
+    if page is None and page_size is None:
+        return repo.list_changes(risk_level, sort=sort, descending=descending)
+    page, page_size = page or 1, page_size or 20
+    items = repo.list_changes(
+        risk_level,
+        limit=page_size,
+        offset=(page - 1) * page_size,
+        sort=sort,
+        descending=descending,
+    )
+    for item in items:
+        gate = gatemod.evaluate(item)
+        item["gate"] = {"allowed": gate["allowed"], "reasons": gate["reasons"]}
+        item["breakdown"] = breakdown_of(item)
+    total = repo.count_changes(risk_level)
+    return {
+        "items": items,
+        "page": page,
+        "page_size": page_size,
+        "total": total,
+        "pages": (total + page_size - 1) // page_size,
+    }
+
+
+def breakdown_of(change: dict) -> dict:
+    return risk_breakdown(*(change[f] for f in FACTORS))
 
 
 @app.get("/api/changes/{change_id}", dependencies=[Depends(READ)])
 def get_change(change_id: int) -> dict:
     return change_or_404(change_id)
+
+
+@app.get("/api/changes/{change_id}/breakdown", dependencies=[Depends(READ)])
+def change_breakdown(change_id: int) -> dict:
+    """Weighted contribution of each factor to the risk score."""
+    return breakdown_of(change_or_404(change_id))
 
 
 @app.get("/api/changes/{change_id}/policy", dependencies=[Depends(READ)])

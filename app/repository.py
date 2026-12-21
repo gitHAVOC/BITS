@@ -55,9 +55,43 @@ def get_change(change_id: int) -> Dict[str, Any]:
     return dict(row)
 
 
-def list_changes() -> List[Dict[str, Any]]:
+SORTABLE = {
+    "id": "id",
+    "created_at": "created_at",
+    "risk_score": "risk_score",
+    "title": "title COLLATE NOCASE",
+}
+
+
+def list_changes(
+    risk_level: Optional[str] = None,
+    limit: Optional[int] = None,
+    offset: int = 0,
+    sort: str = "id",
+    descending: bool = True,
+) -> List[Dict[str, Any]]:
+    query = "SELECT * FROM changes"
+    params: List[Any] = []
+    if risk_level:
+        query += " WHERE risk_level = ?"
+        params.append(risk_level)
+    query += f" ORDER BY {SORTABLE[sort]} {'DESC' if descending else 'ASC'}, id DESC"
+    if limit is not None:
+        query += " LIMIT ? OFFSET ?"
+        params += [limit, offset]
     with reader() as db:
-        return _rows(db.execute("SELECT * FROM changes ORDER BY id DESC").fetchall())
+        return _rows(db.execute(query, params).fetchall())
+
+
+def count_changes(risk_level: Optional[str] = None) -> int:
+    with reader() as db:
+        if risk_level:
+            row = db.execute(
+                "SELECT COUNT(*) FROM changes WHERE risk_level = ?", (risk_level,)
+            ).fetchone()
+        else:
+            row = db.execute("SELECT COUNT(*) FROM changes").fetchone()
+    return int(row[0])
 
 
 def update_change_risk(
@@ -254,11 +288,17 @@ def summary_counts() -> Dict[str, Any]:
             "SELECT verification_status, COUNT(*) AS count FROM pipeline_runs "
             "GROUP BY verification_status"
         ).fetchall()
+    with reader() as db:
+        rollbacks = db.execute(
+            "SELECT rollback_status, COUNT(*) AS count FROM pipeline_runs "
+            "WHERE rollback_status NOT IN ('NOT_REQUIRED') GROUP BY rollback_status"
+        ).fetchall()
     return {
         "total_changes": total,
         "risk_distribution": {row["risk_level"]: row["count"] for row in levels},
         "validation_results": {row["status"]: row["count"] for row in validations},
         "deployment_verification": {row["verification_status"]: row["count"] for row in pipelines},
+        "rollback_results": {row["rollback_status"]: row["count"] for row in rollbacks},
     }
 
 

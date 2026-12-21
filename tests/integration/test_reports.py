@@ -45,6 +45,7 @@ def test_empty_summary(client: TestClient) -> None:
         "risk_distribution": {},
         "validation_results": {},
         "deployment_verification": {},
+        "rollback_results": {},
         "validation_runs_by_tier": {},
         "avg_validation_ms_by_tier": {},
         "avg_checks_executed_by_tier": {},
