@@ -1,0 +1,80 @@
+# Additional CI for GitHub. The project's primary CI/CD artifact is the Jenkinsfile.
+name: ci
+
+on:
+  push:
+    branches: [main, "phase-*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: lint, types, tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 and 3.12 per the project plan; 3.9 because local development targets it (D-001).
+        python: ["3.9", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+      - name: ruff check
+        run: ruff check .
+      - name: ruff format --check
+        run: ruff format --check .
+      - name: mypy
+        run: mypy app scripts
+      - name: Generated docs are current
+        run: python scripts/gen_docs.py --check
+      - name: pytest with coverage
+        # 85%: the measured total is about 89%. Code that only runs in subprocesses (smoke
+        # tests drive the CLIs as real processes, the benchmark CLI runs in the next job) is
+        # exercised but not measured in-process; 85 keeps a margin without hiding real gaps.
+        run: pytest --cov --cov-report=term --cov-report=xml --cov-fail-under=85
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.12'
+        with:
+          name: coverage-xml
+          path: coverage.xml
+
+  benchmark-smoke:
+    name: benchmark --quick
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+      - name: Experiments A, B, C (2 changes per tier)
+        run: python scripts/benchmark.py --quick --out results/ci-quick
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-quick
+          path: |
+            results/ci-quick/*.csv
+            results/ci-quick/*.png
+            results/ci-quick/report.md
+            results/ci-quick/manifest.json

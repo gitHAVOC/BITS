@@ -1,0 +1,39 @@
+# Jenkins-less demo: framework API, sample app, and a one-shot demo that registers LOW, MEDIUM
+# and HIGH changes, validates one, deploys v2 and rolls back.
+#   docker compose up --build            (then open http://localhost:8000/dashboard)
+# The framework runs in the development profile (AUTH_ENABLED=false) for the demo only.
+services:
+  framework:
+    build: .
+    environment:
+      AUTH_ENABLED: "false"
+    ports: ["8000:8000"]
+    volumes: [bits-data:/data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      retries: 10
+
+  sample:
+    build: .
+    command: ["uvicorn", "sample_app.main:app", "--host", "0.0.0.0", "--port", "9000"]
+    ports: ["9000:9000"]
+    volumes: [bits-data:/data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/health')"]
+      interval: 5s
+      retries: 10
+
+  demo:
+    build: .
+    command: ["python", "scripts/demo_flow.py"]
+    environment:
+      FRAMEWORK_URL: http://framework:8000
+      SAMPLE_APP_URL: http://sample:9000
+    volumes: [bits-data:/data]   # deploy.py and the sample app share the version file
+    depends_on:
+      framework: {condition: service_healthy}
+      sample: {condition: service_healthy}
+
+volumes:
+  bits-data:

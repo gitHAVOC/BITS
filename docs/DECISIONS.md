@@ -116,3 +116,12 @@ The artifact adapter switches `artifacts/current` with an atomic `os.replace` of
 
 ## D-037 IIS adapter is unit-tested, not integration-tested here (Phase 7)
 No Windows/IIS host was available. All PowerShell goes through `CommandRunner`; the unit tests check the exact commands, quoting, error propagation, rollback and shared exit codes with a fake. A real round trip is the opt-in `@pytest.mark.iis` test (`RUN_IIS_TESTS=1`) and the manual procedure in `docs/IIS_STAGING.md`. Site and pool names are restricted to a safe character set and every value is passed as an escaped single-quoted PowerShell literal.
+
+## D-038 Coverage gate at 85% (Phase 9)
+Measured total coverage is about 89% (`pytest --cov`). The gap is mostly code that *is* exercised but in a subprocess, which in-process coverage cannot see: the smoke tests drive `deploy.py`, `fwctl.py`, `validate.py` and uvicorn as real processes, and the benchmark CLI (`scripts/benchmark.py main`, `scripts/_services.py`) runs in the separate `benchmark --quick` CI job. `scripts/charts.py` is excluded (rendering is checked by looking at the PNGs). 85% leaves a small margin for platform differences without letting real untested logic in.
+
+## D-039 CI matrix includes Python 3.9 (Phase 9)
+The plan asks for 3.11 and 3.12. 3.9 is added because local development ran on it (D-001); keeping it in CI protects the compatibility rules (no PEP 604 unions in Pydantic models, no parenthesised `with`).
+
+## D-040 Docker files are provided but were not built here (Phase 9)
+`Dockerfile` (one image, non-root user) and `docker-compose.yml` (framework, sample app, one-shot demo sharing a volume for the version file) follow the documented run guide, but Docker is not installed on the development machine, so they have not been built or run. The demo uses the development profile (`AUTH_ENABLED=false`) and is not a deployment recipe.

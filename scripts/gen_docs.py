@@ -224,7 +224,7 @@ def _roles() -> Dict[Tuple[str, str], str]:
                 break
             stack.extend(dep.dependencies)
         for method in methods:
-            result[(method.lower(), route.path)] = found
+            result[(method.lower(), str(getattr(route, "path", "")))] = found
     return result
 
 

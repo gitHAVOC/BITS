@@ -8,7 +8,7 @@ a legend plus direct value labels, so identity never depends on colour alone.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 import matplotlib
 
@@ -44,7 +44,7 @@ def _grouped(
     experiments: Sequence[str],
     values: Dict[str, List[Optional[float]]],
     fmt: str,
-    errors: Optional[Dict[str, List[Optional[tuple]]]] = None,
+    errors: Optional[Mapping[str, Sequence[Any]]] = None,
 ) -> None:
     width = 0.8 / max(1, len(experiments))
     for i, exp in enumerate(experiments):

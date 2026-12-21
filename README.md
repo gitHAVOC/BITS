@@ -13,7 +13,7 @@ the pipeline.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt -r requirements-dev.txt  # or: make install
-pytest                                                   # expected: 301 passed, 1 skipped
+pytest                                                   # expected: 303 passed, 1 skipped
 ```
 
 Python 3.9 to 3.12 are supported (see `docs/DECISIONS.md` D-001).
@@ -195,9 +195,20 @@ See `.env.example`.
 ## Development
 
 ```bash
-make lint      # ruff check + format check
+make lint      # ruff check + format check + mypy + generated-docs check
 make format    # apply formatting
 make test
+make coverage  # pytest with coverage, fails under 85%
+make docs      # regenerate docs/API.md and docs/DATABASE.md
+```
+
+CI: `.github/workflows/ci.yml` (Python 3.9, 3.11, 3.12). The Jenkinsfile remains the
+project's CI/CD pipeline. See `CONTRIBUTING.md` for the phase/branch workflow.
+
+### Docker (not built on the development machine)
+
+```bash
+docker compose up --build    # framework :8000 (dev profile), sample app :9000, one-shot demo
 ```
 
 ## Troubleshooting

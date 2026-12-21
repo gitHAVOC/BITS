@@ -2,3 +2,7 @@
 ruff>=0.6,<1.0
 # Charts for the benchmark harness (scripts/charts.py); the framework never imports it.
 matplotlib>=3.7,<4
+# Type checking and coverage (CI quality gates).
+mypy>=1.10,<2
+types-requests>=2.31
+pytest-cov>=5,<7

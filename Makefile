@@ -8,12 +8,14 @@ include .env
 export
 endif
 
-.PHONY: help install test lint format run-api run-api-dev run-sample run-flow benchmark benchmark-quick clean
+.PHONY: help install test lint coverage docs format run-api run-api-dev run-sample run-flow benchmark benchmark-quick clean
 
 help:
 	@echo "install     create $(VENV) and install runtime + dev dependencies"
 	@echo "test        run the full pytest suite"
-	@echo "lint        ruff check + ruff format --check"
+	@echo "lint        ruff check, ruff format --check, mypy, generated-docs check"
+	@echo "coverage    pytest with coverage (fails under 85%)"
+	@echo "docs        regenerate docs/API.md and docs/DATABASE.md"
 	@echo "format      apply ruff formatting and safe fixes"
 	@echo "run-api     start the framework API on :8000 (API keys required)"
 	@echo "run-api-dev start it in the development profile (AUTH_ENABLED=false)"
@@ -36,6 +38,14 @@ test: $(PY)
 lint: $(PY)
 	$(PY) -m ruff check .
 	$(PY) -m ruff format --check .
+	$(PY) -m mypy app scripts
+	$(PY) scripts/gen_docs.py --check
+
+coverage: $(PY)
+	$(PY) -m pytest --cov --cov-report=term --cov-fail-under=85
+
+docs: $(PY)
+	$(PY) scripts/gen_docs.py
 
 format: $(PY)
 	$(PY) -m ruff check --fix .
