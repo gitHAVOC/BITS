@@ -102,7 +102,9 @@ make console-build            # then open http://127.0.0.1:8000/console
 make console-test             # typecheck + Vitest
 ```
 
-**Hosted copy:** <https://githavoc.github.io/BITS/>. GitHub Pages serves only the frontend, so
+**Hosted copy:** <https://githavoc.github.io/> (published from the
+[`gitHAVOC.github.io`](https://github.com/gitHAVOC/gitHAVOC.github.io) repository; a copy built
+for `/BITS/` is also on this repository's `gh-pages` branch). GitHub Pages serves only the frontend, so
 the hosted console connects to a backend **you run locally**: start `make console-stack` (it
 allows the github.io origin through CORS), open the site, and the Connection page talks to
 `http://127.0.0.1:8000` (change it there for another host). Chrome may ask to let the site

@@ -1,0 +1,29 @@
+Benchmark bench-20261221T183755Z-s7: 3 per tier x 3 experiments; framework http://127.0.0.1:52616, target http://127.0.0.1:52621; output /Users/kshitij/Desktop/Bits project/results/repro-n3-s7-a
+[1/27] A #  0 LOW    checks=5  18251 ms validation=PASSED fault=bad-version deploy=0 healthy_after=False
+[2/27] B #  0 LOW    checks=2   1614 ms validation=PASSED fault=bad-version deploy=0 healthy_after=False
+[3/27] C #  0 LOW    checks=2   1640 ms validation=PASSED fault=bad-version deploy=1 healthy_after=True
+[4/27] A #  1 HIGH   checks=5  18461 ms validation=PASSED fault=crash deploy=0 healthy_after=False
+[5/27] B #  1 HIGH   checks=5  18699 ms validation=PASSED fault=crash deploy=0 healthy_after=False
+[6/27] C #  1 HIGH   checks=5  18174 ms validation=PASSED fault=crash deploy=1 healthy_after=True
+[7/27] A #  2 MEDIUM checks=5  19604 ms validation=PASSED fault=bad-version deploy=0 healthy_after=False
+[8/27] B #  2 MEDIUM checks=4   7917 ms validation=PASSED fault=bad-version deploy=0 healthy_after=False
+[9/27] C #  2 MEDIUM checks=4   7330 ms validation=PASSED fault=bad-version deploy=1 healthy_after=True
+[10/27] A #  3 LOW    checks=2   1610 ms validation=FAILED defect=configuration_validation deploy=- healthy_after=True
+[11/27] B #  3 LOW    checks=2   1604 ms validation=FAILED defect=configuration_validation deploy=- healthy_after=True
+[12/27] C #  3 LOW    checks=2   1728 ms validation=FAILED defect=configuration_validation deploy=- healthy_after=True
+[13/27] A #  4 MEDIUM checks=5  18335 ms validation=PASSED deploy=0 healthy_after=True
+[14/27] B #  4 MEDIUM checks=4   7526 ms validation=PASSED deploy=0 healthy_after=True
+[15/27] C #  4 MEDIUM checks=4   7514 ms validation=PASSED deploy=0 healthy_after=True
+[16/27] A #  5 HIGH   checks=1   1591 ms validation=FAILED defect=unit_tests deploy=- healthy_after=True
+[17/27] B #  5 HIGH   checks=1   1568 ms validation=FAILED defect=unit_tests deploy=- healthy_after=True
+[18/27] C #  5 HIGH   checks=1   1600 ms validation=FAILED defect=unit_tests deploy=- healthy_after=True
+[19/27] A #  6 LOW    checks=5  18859 ms validation=PASSED deploy=0 healthy_after=True
+[20/27] B #  6 LOW    checks=2   1712 ms validation=PASSED deploy=0 healthy_after=True
+[21/27] C #  6 LOW    checks=2   1817 ms validation=PASSED deploy=0 healthy_after=True
+[22/27] A #  7 MEDIUM checks=1   1575 ms validation=FAILED defect=unit_tests deploy=- healthy_after=True
+[23/27] B #  7 MEDIUM checks=1   1614 ms validation=FAILED defect=unit_tests deploy=- healthy_after=True
+[24/27] C #  7 MEDIUM checks=1   1592 ms validation=FAILED defect=unit_tests deploy=- healthy_after=True
+[25/27] A #  8 HIGH   checks=5  19646 ms validation=PASSED deploy=0 healthy_after=True
+[26/27] B #  8 HIGH   checks=5  18801 ms validation=PASSED deploy=0 healthy_after=True
+[27/27] C #  8 HIGH   checks=5  18345 ms validation=PASSED deploy=0 healthy_after=True
+Done in 241.5 s. Results: /Users/kshitij/Desktop/Bits project/results/repro-n3-s7-a

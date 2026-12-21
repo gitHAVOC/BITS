@@ -1,0 +1,272 @@
+Benchmark bench-20261221T173838Z-s42: 30 per tier x 3 experiments; framework http://127.0.0.1:62834, target http://127.0.0.1:62840; output /Users/kshitij/Desktop/Bits project/results/full-n30-s42
+[1/270] A #  0 MEDIUM checks=5  22695 ms validation=PASSED fault=bad-health deploy=0 healthy_after=False
+[2/270] B #  0 MEDIUM checks=4   7733 ms validation=PASSED fault=bad-health deploy=0 healthy_after=False
+[3/270] C #  0 MEDIUM checks=4   7590 ms validation=PASSED fault=bad-health deploy=1 healthy_after=True
+[4/270] A #  1 HIGH   checks=5  22505 ms validation=PASSED deploy=0 healthy_after=True
+[5/270] B #  1 HIGH   checks=5  22541 ms validation=PASSED deploy=0 healthy_after=True
+[6/270] C #  1 HIGH   checks=5  22559 ms validation=PASSED deploy=0 healthy_after=True
+[7/270] A #  2 HIGH   checks=5  22475 ms validation=PASSED deploy=0 healthy_after=True
+[8/270] B #  2 HIGH   checks=5  22699 ms validation=PASSED deploy=0 healthy_after=True
+[9/270] C #  2 HIGH   checks=5  22570 ms validation=PASSED deploy=0 healthy_after=True
+[10/270] A #  3 MEDIUM checks=5  22817 ms validation=PASSED deploy=0 healthy_after=True
+[11/270] B #  3 MEDIUM checks=4   7848 ms validation=PASSED deploy=0 healthy_after=True
+[12/270] C #  3 MEDIUM checks=4   7813 ms validation=PASSED deploy=0 healthy_after=True
+[13/270] A #  4 HIGH   checks=5  22758 ms validation=PASSED deploy=0 healthy_after=True
+[14/270] B #  4 HIGH   checks=5  22759 ms validation=PASSED deploy=0 healthy_after=True
+[15/270] C #  4 HIGH   checks=5  22657 ms validation=PASSED deploy=0 healthy_after=True
+[16/270] A #  5 MEDIUM checks=5  22508 ms validation=PASSED deploy=0 healthy_after=True
+[17/270] B #  5 MEDIUM checks=4   8382 ms validation=PASSED deploy=0 healthy_after=True
+[18/270] C #  5 MEDIUM checks=4   7804 ms validation=PASSED deploy=0 healthy_after=True
+[19/270] A #  6 LOW    checks=5  22969 ms validation=PASSED deploy=0 healthy_after=True
+[20/270] B #  6 LOW    checks=2   1882 ms validation=PASSED deploy=0 healthy_after=True
+[21/270] C #  6 LOW    checks=2   1835 ms validation=PASSED deploy=0 healthy_after=True
+[22/270] A #  7 HIGH   checks=5  22448 ms validation=FAILED defect=expanded_smoke_tests fault=bad-version deploy=- healthy_after=True
+[23/270] B #  7 HIGH   checks=5  22640 ms validation=FAILED defect=expanded_smoke_tests fault=bad-version deploy=- healthy_after=True
+[24/270] C #  7 HIGH   checks=5  22718 ms validation=FAILED defect=expanded_smoke_tests fault=bad-version deploy=- healthy_after=True
+[25/270] A #  8 MEDIUM checks=5  22717 ms validation=PASSED deploy=0 healthy_after=True
+[26/270] B #  8 MEDIUM checks=4   7709 ms validation=PASSED deploy=0 healthy_after=True
+[27/270] C #  8 MEDIUM checks=4   7606 ms validation=PASSED deploy=0 healthy_after=True
+[28/270] A #  9 MEDIUM checks=5  22622 ms validation=PASSED deploy=0 healthy_after=True
+[29/270] B #  9 MEDIUM checks=4   7765 ms validation=PASSED deploy=0 healthy_after=True
+[30/270] C #  9 MEDIUM checks=4   7644 ms validation=PASSED deploy=0 healthy_after=True
+[31/270] A # 10 HIGH   checks=5  24189 ms validation=PASSED deploy=0 healthy_after=True
+[32/270] B # 10 HIGH   checks=5  25323 ms validation=PASSED deploy=0 healthy_after=True
+[33/270] C # 10 HIGH   checks=5  23114 ms validation=PASSED deploy=0 healthy_after=True
+[34/270] A # 11 LOW    checks=5  23401 ms validation=PASSED deploy=0 healthy_after=True
+[35/270] B # 11 LOW    checks=2   1856 ms validation=PASSED deploy=0 healthy_after=True
+[36/270] C # 11 LOW    checks=2   1833 ms validation=PASSED deploy=0 healthy_after=True
+[37/270] A # 12 LOW    checks=5  22822 ms validation=PASSED deploy=0 healthy_after=True
+[38/270] B # 12 LOW    checks=2   1858 ms validation=PASSED deploy=0 healthy_after=True
+[39/270] C # 12 LOW    checks=2   1844 ms validation=PASSED deploy=0 healthy_after=True
+[40/270] A # 13 MEDIUM checks=5  22695 ms validation=PASSED deploy=0 healthy_after=True
+[41/270] B # 13 MEDIUM checks=4   9025 ms validation=PASSED deploy=0 healthy_after=True
+[42/270] C # 13 MEDIUM checks=4   8096 ms validation=PASSED deploy=0 healthy_after=True
+[43/270] A # 14 LOW    checks=5  22798 ms validation=PASSED deploy=0 healthy_after=True
+[44/270] B # 14 LOW    checks=2   1844 ms validation=PASSED deploy=0 healthy_after=True
+[45/270] C # 14 LOW    checks=2   1833 ms validation=PASSED deploy=0 healthy_after=True
+[46/270] A # 15 LOW    checks=3   2187 ms validation=FAILED defect=dependency_validation deploy=- healthy_after=True
+[47/270] B # 15 LOW    checks=2   1852 ms validation=PASSED defect=dependency_validation deploy=0 healthy_after=True
+[48/270] C # 15 LOW    checks=2   1826 ms validation=PASSED defect=dependency_validation deploy=0 healthy_after=True
+[49/270] A # 16 HIGH   checks=5  22768 ms validation=PASSED fault=slow deploy=0 healthy_after=False
+[50/270] B # 16 HIGH   checks=5  22691 ms validation=PASSED fault=slow deploy=0 healthy_after=False
+[51/270] C # 16 HIGH   checks=5  22744 ms validation=PASSED fault=slow deploy=1 healthy_after=True
+[52/270] A # 17 LOW    checks=5  22685 ms validation=FAILED defect=expanded_smoke_tests deploy=- healthy_after=True
+[53/270] B # 17 LOW    checks=2   1802 ms validation=PASSED defect=expanded_smoke_tests deploy=0 healthy_after=True
+[54/270] C # 17 LOW    checks=2   1828 ms validation=PASSED defect=expanded_smoke_tests deploy=0 healthy_after=True
+[55/270] A # 18 LOW    checks=2   1877 ms validation=FAILED defect=configuration_validation deploy=- healthy_after=True
+[56/270] B # 18 LOW    checks=2   1890 ms validation=FAILED defect=configuration_validation deploy=- healthy_after=True
+[57/270] C # 18 LOW    checks=2   1916 ms validation=FAILED defect=configuration_validation deploy=- healthy_after=True
+[58/270] A # 19 HIGH   checks=5  24265 ms validation=PASSED deploy=0 healthy_after=True
+[59/270] B # 19 HIGH   checks=5  22823 ms validation=PASSED deploy=0 healthy_after=True
+[60/270] C # 19 HIGH   checks=5  22743 ms validation=PASSED deploy=0 healthy_after=True
+[61/270] A # 20 LOW    checks=4   8182 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[62/270] B # 20 LOW    checks=2   1845 ms validation=PASSED defect=integration_tests deploy=0 healthy_after=True
+[63/270] C # 20 LOW    checks=2   1797 ms validation=PASSED defect=integration_tests deploy=0 healthy_after=True
+[64/270] A # 21 HIGH   checks=5  23404 ms validation=PASSED deploy=0 healthy_after=True
+[65/270] B # 21 HIGH   checks=5  22620 ms validation=PASSED deploy=0 healthy_after=True
+[66/270] C # 21 HIGH   checks=5  22579 ms validation=PASSED deploy=0 healthy_after=True
+[67/270] A # 22 LOW    checks=3   2175 ms validation=FAILED defect=dependency_validation deploy=- healthy_after=True
+[68/270] B # 22 LOW    checks=2   1810 ms validation=PASSED defect=dependency_validation deploy=0 healthy_after=True
+[69/270] C # 22 LOW    checks=2   1782 ms validation=PASSED defect=dependency_validation deploy=0 healthy_after=True
+[70/270] A # 23 MEDIUM checks=5  22597 ms validation=PASSED fault=bad-health deploy=0 healthy_after=False
+[71/270] B # 23 MEDIUM checks=4   8145 ms validation=PASSED fault=bad-health deploy=0 healthy_after=False
+[72/270] C # 23 MEDIUM checks=4   8072 ms validation=PASSED fault=bad-health deploy=1 healthy_after=True
+[73/270] A # 24 MEDIUM checks=5  23045 ms validation=PASSED fault=slow deploy=0 healthy_after=False
+[74/270] B # 24 MEDIUM checks=4   7980 ms validation=PASSED fault=slow deploy=0 healthy_after=False
+[75/270] C # 24 MEDIUM checks=4   8233 ms validation=PASSED fault=slow deploy=1 healthy_after=True
+[76/270] A # 25 LOW    checks=5  22990 ms validation=PASSED deploy=0 healthy_after=True
+[77/270] B # 25 LOW    checks=2   1862 ms validation=PASSED deploy=0 healthy_after=True
+[78/270] C # 25 LOW    checks=2   1840 ms validation=PASSED deploy=0 healthy_after=True
+[79/270] A # 26 MEDIUM checks=5  23528 ms validation=PASSED deploy=0 healthy_after=True
+[80/270] B # 26 MEDIUM checks=4   8141 ms validation=PASSED deploy=0 healthy_after=True
+[81/270] C # 26 MEDIUM checks=4   7961 ms validation=PASSED deploy=0 healthy_after=True
+[82/270] A # 27 LOW    checks=5  23665 ms validation=PASSED fault=slow deploy=0 healthy_after=False
+[83/270] B # 27 LOW    checks=2   1896 ms validation=PASSED fault=slow deploy=0 healthy_after=False
+[84/270] C # 27 LOW    checks=2   1872 ms validation=PASSED fault=slow deploy=1 healthy_after=True
+[85/270] A # 28 HIGH   checks=2   1799 ms validation=FAILED defect=configuration_validation fault=bad-version deploy=- healthy_after=True
+[86/270] B # 28 HIGH   checks=2   1828 ms validation=FAILED defect=configuration_validation fault=bad-version deploy=- healthy_after=True
+[87/270] C # 28 HIGH   checks=2   1837 ms validation=FAILED defect=configuration_validation fault=bad-version deploy=- healthy_after=True
+[88/270] A # 29 LOW    checks=4   7848 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[89/270] B # 29 LOW    checks=2   1857 ms validation=PASSED defect=integration_tests deploy=0 healthy_after=True
+[90/270] C # 29 LOW    checks=2   1836 ms validation=PASSED defect=integration_tests deploy=0 healthy_after=True
+[91/270] A # 30 LOW    checks=5  22936 ms validation=PASSED deploy=0 healthy_after=True
+[92/270] B # 30 LOW    checks=2   1892 ms validation=PASSED deploy=0 healthy_after=True
+[93/270] C # 30 LOW    checks=2   1921 ms validation=PASSED deploy=0 healthy_after=True
+[94/270] A # 31 HIGH   checks=5  23450 ms validation=PASSED deploy=0 healthy_after=True
+[95/270] B # 31 HIGH   checks=5  22903 ms validation=PASSED deploy=0 healthy_after=True
+[96/270] C # 31 HIGH   checks=5  23022 ms validation=PASSED deploy=0 healthy_after=True
+[97/270] A # 32 HIGH   checks=5  22935 ms validation=PASSED deploy=0 healthy_after=True
+[98/270] B # 32 HIGH   checks=5  22496 ms validation=PASSED deploy=0 healthy_after=True
+[99/270] C # 32 HIGH   checks=5  22575 ms validation=PASSED deploy=0 healthy_after=True
+[100/270] A # 33 MEDIUM checks=5  22785 ms validation=PASSED deploy=0 healthy_after=True
+[101/270] B # 33 MEDIUM checks=4   7560 ms validation=PASSED deploy=0 healthy_after=True
+[102/270] C # 33 MEDIUM checks=4   9137 ms validation=PASSED deploy=0 healthy_after=True
+[103/270] A # 34 LOW    checks=5  23306 ms validation=PASSED fault=slow deploy=0 healthy_after=False
+[104/270] B # 34 LOW    checks=2   1892 ms validation=PASSED fault=slow deploy=0 healthy_after=False
+[105/270] C # 34 LOW    checks=2   1853 ms validation=PASSED fault=slow deploy=1 healthy_after=True
+[106/270] A # 35 HIGH   checks=4   7677 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[107/270] B # 35 HIGH   checks=4   7973 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[108/270] C # 35 HIGH   checks=4   8112 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[109/270] A # 36 LOW    checks=5  23012 ms validation=PASSED deploy=0 healthy_after=True
+[110/270] B # 36 LOW    checks=2   1836 ms validation=PASSED deploy=0 healthy_after=True
+[111/270] C # 36 LOW    checks=2   1873 ms validation=PASSED deploy=0 healthy_after=True
+[112/270] A # 37 LOW    checks=5  22620 ms validation=PASSED deploy=0 healthy_after=True
+[113/270] B # 37 LOW    checks=2   1864 ms validation=PASSED deploy=0 healthy_after=True
+[114/270] C # 37 LOW    checks=2   1851 ms validation=PASSED deploy=0 healthy_after=True
+[115/270] A # 38 LOW    checks=5  22914 ms validation=PASSED deploy=0 healthy_after=True
+[116/270] B # 38 LOW    checks=2   1819 ms validation=PASSED deploy=0 healthy_after=True
+[117/270] C # 38 LOW    checks=2   1872 ms validation=PASSED deploy=0 healthy_after=True
+[118/270] A # 39 HIGH   checks=5  23006 ms validation=PASSED deploy=0 healthy_after=True
+[119/270] B # 39 HIGH   checks=5  23010 ms validation=PASSED deploy=0 healthy_after=True
+[120/270] C # 39 HIGH   checks=5  23126 ms validation=PASSED deploy=0 healthy_after=True
+[121/270] A # 40 HIGH   checks=1   1822 ms validation=FAILED defect=unit_tests deploy=- healthy_after=True
+[122/270] B # 40 HIGH   checks=1   1753 ms validation=FAILED defect=unit_tests deploy=- healthy_after=True
+[123/270] C # 40 HIGH   checks=1   1754 ms validation=FAILED defect=unit_tests deploy=- healthy_after=True
+[124/270] A # 41 HIGH   checks=5  22685 ms validation=PASSED deploy=0 healthy_after=True
+[125/270] B # 41 HIGH   checks=5  22944 ms validation=PASSED deploy=0 healthy_after=True
+[126/270] C # 41 HIGH   checks=5  22648 ms validation=PASSED deploy=0 healthy_after=True
+[127/270] A # 42 MEDIUM checks=5  23537 ms validation=PASSED deploy=0 healthy_after=True
+[128/270] B # 42 MEDIUM checks=4   8183 ms validation=PASSED deploy=0 healthy_after=True
+[129/270] C # 42 MEDIUM checks=4   8024 ms validation=PASSED deploy=0 healthy_after=True
+[130/270] A # 43 LOW    checks=5  22927 ms validation=PASSED deploy=0 healthy_after=True
+[131/270] B # 43 LOW    checks=2   1872 ms validation=PASSED deploy=0 healthy_after=True
+[132/270] C # 43 LOW    checks=2   1878 ms validation=PASSED deploy=0 healthy_after=True
+[133/270] A # 44 HIGH   checks=5  23658 ms validation=PASSED deploy=0 healthy_after=True
+[134/270] B # 44 HIGH   checks=5  22825 ms validation=PASSED deploy=0 healthy_after=True
+[135/270] C # 44 HIGH   checks=5  22899 ms validation=PASSED deploy=0 healthy_after=True
+[136/270] A # 45 MEDIUM checks=5  23009 ms validation=FAILED defect=expanded_smoke_tests deploy=- healthy_after=True
+[137/270] B # 45 MEDIUM checks=4   7829 ms validation=PASSED defect=expanded_smoke_tests deploy=0 healthy_after=True
+[138/270] C # 45 MEDIUM checks=4   7837 ms validation=PASSED defect=expanded_smoke_tests deploy=0 healthy_after=True
+[139/270] A # 46 HIGH   checks=5  22927 ms validation=PASSED fault=bad-health deploy=0 healthy_after=False
+[140/270] B # 46 HIGH   checks=5  22785 ms validation=PASSED fault=bad-health deploy=0 healthy_after=False
+[141/270] C # 46 HIGH   checks=5  22882 ms validation=PASSED fault=bad-health deploy=1 healthy_after=True
+[142/270] A # 47 MEDIUM checks=2   1846 ms validation=FAILED defect=configuration_validation fault=bad-version deploy=- healthy_after=True
+[143/270] B # 47 MEDIUM checks=2   1840 ms validation=FAILED defect=configuration_validation fault=bad-version deploy=- healthy_after=True
+[144/270] C # 47 MEDIUM checks=2   1794 ms validation=FAILED defect=configuration_validation fault=bad-version deploy=- healthy_after=True
+[145/270] A # 48 HIGH   checks=5  22613 ms validation=PASSED deploy=0 healthy_after=True
+[146/270] B # 48 HIGH   checks=5  24229 ms validation=PASSED deploy=0 healthy_after=True
+[147/270] C # 48 HIGH   checks=5  23878 ms validation=PASSED deploy=0 healthy_after=True
+[148/270] A # 49 HIGH   checks=5  23362 ms validation=PASSED deploy=0 healthy_after=True
+[149/270] B # 49 HIGH   checks=5  22812 ms validation=PASSED deploy=0 healthy_after=True
+[150/270] C # 49 HIGH   checks=5  23456 ms validation=PASSED deploy=0 healthy_after=True
+[151/270] A # 50 LOW    checks=5  24512 ms validation=PASSED fault=crash deploy=0 healthy_after=False
+[152/270] B # 50 LOW    checks=2   1887 ms validation=PASSED fault=crash deploy=0 healthy_after=False
+[153/270] C # 50 LOW    checks=2   1861 ms validation=PASSED fault=crash deploy=1 healthy_after=True
+[154/270] A # 51 MEDIUM checks=5  24004 ms validation=PASSED deploy=0 healthy_after=True
+[155/270] B # 51 MEDIUM checks=4   7967 ms validation=PASSED deploy=0 healthy_after=True
+[156/270] C # 51 MEDIUM checks=4   7967 ms validation=PASSED deploy=0 healthy_after=True
+[157/270] A # 52 MEDIUM checks=5  23055 ms validation=PASSED deploy=0 healthy_after=True
+[158/270] B # 52 MEDIUM checks=4   8658 ms validation=PASSED deploy=0 healthy_after=True
+[159/270] C # 52 MEDIUM checks=4   8302 ms validation=PASSED deploy=0 healthy_after=True
+[160/270] A # 53 MEDIUM checks=5  22985 ms validation=PASSED deploy=0 healthy_after=True
+[161/270] B # 53 MEDIUM checks=4   8244 ms validation=PASSED deploy=0 healthy_after=True
+[162/270] C # 53 MEDIUM checks=4  12565 ms validation=PASSED deploy=0 healthy_after=True
+[163/270] A # 54 MEDIUM checks=5  25988 ms validation=PASSED deploy=0 healthy_after=True
+[164/270] B # 54 MEDIUM checks=4   8961 ms validation=PASSED deploy=0 healthy_after=True
+[165/270] C # 54 MEDIUM checks=4   8536 ms validation=PASSED deploy=0 healthy_after=True
+[166/270] A # 55 LOW    checks=5  24534 ms validation=PASSED deploy=0 healthy_after=True
+[167/270] B # 55 LOW    checks=2   2058 ms validation=PASSED deploy=0 healthy_after=True
+[168/270] C # 55 LOW    checks=2   1940 ms validation=PASSED deploy=0 healthy_after=True
+[169/270] A # 56 HIGH   checks=5  23687 ms validation=PASSED deploy=0 healthy_after=True
+[170/270] B # 56 HIGH   checks=5  23849 ms validation=PASSED deploy=0 healthy_after=True
+[171/270] C # 56 HIGH   checks=5  23342 ms validation=PASSED deploy=0 healthy_after=True
+[172/270] A # 57 LOW    checks=5  27346 ms validation=PASSED fault=bad-version deploy=0 healthy_after=False
+[173/270] B # 57 LOW    checks=2   1908 ms validation=PASSED fault=bad-version deploy=0 healthy_after=False
+[174/270] C # 57 LOW    checks=2   2040 ms validation=PASSED fault=bad-version deploy=1 healthy_after=True
+[175/270] A # 58 MEDIUM checks=5  22854 ms validation=PASSED deploy=0 healthy_after=True
+[176/270] B # 58 MEDIUM checks=4   8574 ms validation=PASSED deploy=0 healthy_after=True
+[177/270] C # 58 MEDIUM checks=4   8244 ms validation=PASSED deploy=0 healthy_after=True
+[178/270] A # 59 HIGH   checks=5  21882 ms validation=PASSED deploy=0 healthy_after=True
+[179/270] B # 59 HIGH   checks=5  19853 ms validation=PASSED deploy=0 healthy_after=True
+[180/270] C # 59 HIGH   checks=5  18494 ms validation=PASSED deploy=0 healthy_after=True
+[181/270] A # 60 LOW    checks=5  19117 ms validation=PASSED fault=slow deploy=0 healthy_after=False
+[182/270] B # 60 LOW    checks=2   1672 ms validation=PASSED fault=slow deploy=0 healthy_after=False
+[183/270] C # 60 LOW    checks=2   1728 ms validation=PASSED fault=slow deploy=1 healthy_after=True
+[184/270] A # 61 MEDIUM checks=5  18227 ms validation=PASSED deploy=0 healthy_after=True
+[185/270] B # 61 MEDIUM checks=4   7224 ms validation=PASSED deploy=0 healthy_after=True
+[186/270] C # 61 MEDIUM checks=4   7036 ms validation=PASSED deploy=0 healthy_after=True
+[187/270] A # 62 MEDIUM checks=5  18054 ms validation=PASSED fault=crash deploy=0 healthy_after=False
+[188/270] B # 62 MEDIUM checks=4   7123 ms validation=PASSED fault=crash deploy=0 healthy_after=False
+[189/270] C # 62 MEDIUM checks=4   7130 ms validation=PASSED fault=crash deploy=1 healthy_after=True
+[190/270] A # 63 HIGH   checks=4   7088 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[191/270] B # 63 HIGH   checks=4   7139 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[192/270] C # 63 HIGH   checks=4   7109 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[193/270] A # 64 HIGH   checks=5  18450 ms validation=PASSED deploy=0 healthy_after=True
+[194/270] B # 64 HIGH   checks=5  17979 ms validation=PASSED deploy=0 healthy_after=True
+[195/270] C # 64 HIGH   checks=5  18111 ms validation=PASSED deploy=0 healthy_after=True
+[196/270] A # 65 HIGH   checks=5  18067 ms validation=PASSED deploy=0 healthy_after=True
+[197/270] B # 65 HIGH   checks=5  18080 ms validation=PASSED deploy=0 healthy_after=True
+[198/270] C # 65 HIGH   checks=5  18345 ms validation=PASSED deploy=0 healthy_after=True
+[199/270] A # 66 HIGH   checks=5  18240 ms validation=PASSED deploy=0 healthy_after=True
+[200/270] B # 66 HIGH   checks=5  18132 ms validation=PASSED deploy=0 healthy_after=True
+[201/270] C # 66 HIGH   checks=5  18413 ms validation=PASSED deploy=0 healthy_after=True
+[202/270] A # 67 MEDIUM checks=5  18133 ms validation=PASSED deploy=0 healthy_after=True
+[203/270] B # 67 MEDIUM checks=4   7189 ms validation=PASSED deploy=0 healthy_after=True
+[204/270] C # 67 MEDIUM checks=4   7046 ms validation=PASSED deploy=0 healthy_after=True
+[205/270] A # 68 MEDIUM checks=5  18276 ms validation=PASSED deploy=0 healthy_after=True
+[206/270] B # 68 MEDIUM checks=4   7319 ms validation=PASSED deploy=0 healthy_after=True
+[207/270] C # 68 MEDIUM checks=4   7001 ms validation=PASSED deploy=0 healthy_after=True
+[208/270] A # 69 HIGH   checks=5  17966 ms validation=PASSED fault=crash deploy=0 healthy_after=False
+[209/270] B # 69 HIGH   checks=5  18309 ms validation=PASSED fault=crash deploy=0 healthy_after=False
+[210/270] C # 69 HIGH   checks=5  18074 ms validation=PASSED fault=crash deploy=1 healthy_after=True
+[211/270] A # 70 MEDIUM checks=4   7146 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[212/270] B # 70 MEDIUM checks=4   7003 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[213/270] C # 70 MEDIUM checks=4   6998 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[214/270] A # 71 HIGH   checks=5  18166 ms validation=FAILED defect=expanded_smoke_tests deploy=- healthy_after=True
+[215/270] B # 71 HIGH   checks=5  17923 ms validation=FAILED defect=expanded_smoke_tests deploy=- healthy_after=True
+[216/270] C # 71 HIGH   checks=5  17839 ms validation=FAILED defect=expanded_smoke_tests deploy=- healthy_after=True
+[217/270] A # 72 MEDIUM checks=5  18655 ms validation=PASSED deploy=0 healthy_after=True
+[218/270] B # 72 MEDIUM checks=4   7387 ms validation=PASSED deploy=0 healthy_after=True
+[219/270] C # 72 MEDIUM checks=4   8003 ms validation=PASSED deploy=0 healthy_after=True
+[220/270] A # 73 MEDIUM checks=5  19494 ms validation=PASSED deploy=0 healthy_after=True
+[221/270] B # 73 MEDIUM checks=4   8057 ms validation=PASSED deploy=0 healthy_after=True
+[222/270] C # 73 MEDIUM checks=4   7533 ms validation=PASSED deploy=0 healthy_after=True
+[223/270] A # 74 LOW    checks=5  18920 ms validation=PASSED deploy=0 healthy_after=True
+[224/270] B # 74 LOW    checks=2   1582 ms validation=PASSED deploy=0 healthy_after=True
+[225/270] C # 74 LOW    checks=2   1623 ms validation=PASSED deploy=0 healthy_after=True
+[226/270] A # 75 MEDIUM checks=5  18901 ms validation=PASSED deploy=0 healthy_after=True
+[227/270] B # 75 MEDIUM checks=4   7761 ms validation=PASSED deploy=0 healthy_after=True
+[228/270] C # 75 MEDIUM checks=4   7466 ms validation=PASSED deploy=0 healthy_after=True
+[229/270] A # 76 LOW    checks=5  18915 ms validation=PASSED deploy=0 healthy_after=True
+[230/270] B # 76 LOW    checks=2   1681 ms validation=PASSED deploy=0 healthy_after=True
+[231/270] C # 76 LOW    checks=2   1827 ms validation=PASSED deploy=0 healthy_after=True
+[232/270] A # 77 LOW    checks=5  19185 ms validation=PASSED deploy=0 healthy_after=True
+[233/270] B # 77 LOW    checks=2   1623 ms validation=PASSED deploy=0 healthy_after=True
+[234/270] C # 77 LOW    checks=2   1653 ms validation=PASSED deploy=0 healthy_after=True
+[235/270] A # 78 HIGH   checks=5  18772 ms validation=PASSED deploy=0 healthy_after=True
+[236/270] B # 78 HIGH   checks=5  19028 ms validation=PASSED deploy=0 healthy_after=True
+[237/270] C # 78 HIGH   checks=5  18857 ms validation=PASSED deploy=0 healthy_after=True
+[238/270] A # 79 MEDIUM checks=5  18769 ms validation=PASSED deploy=0 healthy_after=True
+[239/270] B # 79 MEDIUM checks=4   7448 ms validation=PASSED deploy=0 healthy_after=True
+[240/270] C # 79 MEDIUM checks=4   7561 ms validation=PASSED deploy=0 healthy_after=True
+[241/270] A # 80 HIGH   checks=5  19120 ms validation=PASSED deploy=0 healthy_after=True
+[242/270] B # 80 HIGH   checks=5  18511 ms validation=PASSED deploy=0 healthy_after=True
+[243/270] C # 80 HIGH   checks=5  18477 ms validation=PASSED deploy=0 healthy_after=True
+[244/270] A # 81 MEDIUM checks=2   1595 ms validation=FAILED defect=configuration_validation deploy=- healthy_after=True
+[245/270] B # 81 MEDIUM checks=2   1642 ms validation=FAILED defect=configuration_validation deploy=- healthy_after=True
+[246/270] C # 81 MEDIUM checks=2   1596 ms validation=FAILED defect=configuration_validation deploy=- healthy_after=True
+[247/270] A # 82 LOW    checks=5  18335 ms validation=PASSED deploy=0 healthy_after=True
+[248/270] B # 82 LOW    checks=2   1636 ms validation=PASSED deploy=0 healthy_after=True
+[249/270] C # 82 LOW    checks=2   1638 ms validation=PASSED deploy=0 healthy_after=True
+[250/270] A # 83 LOW    checks=5  18688 ms validation=PASSED fault=bad-version deploy=0 healthy_after=False
+[251/270] B # 83 LOW    checks=2   1603 ms validation=PASSED fault=bad-version deploy=0 healthy_after=False
+[252/270] C # 83 LOW    checks=2   1616 ms validation=PASSED fault=bad-version deploy=1 healthy_after=True
+[253/270] A # 84 MEDIUM checks=4   7842 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[254/270] B # 84 MEDIUM checks=4   7400 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[255/270] C # 84 MEDIUM checks=4   7443 ms validation=FAILED defect=integration_tests deploy=- healthy_after=True
+[256/270] A # 85 LOW    checks=5  18678 ms validation=PASSED deploy=0 healthy_after=True
+[257/270] B # 85 LOW    checks=2   1644 ms validation=PASSED deploy=0 healthy_after=True
+[258/270] C # 85 LOW    checks=2   1636 ms validation=PASSED deploy=0 healthy_after=True
+[259/270] A # 86 HIGH   checks=5  18189 ms validation=PASSED fault=slow deploy=0 healthy_after=False
+[260/270] B # 86 HIGH   checks=5  18443 ms validation=PASSED fault=slow deploy=0 healthy_after=False
+[261/270] C # 86 HIGH   checks=5  18410 ms validation=PASSED fault=slow deploy=1 healthy_after=True
+[262/270] A # 87 LOW    checks=5  18505 ms validation=PASSED deploy=0 healthy_after=True
+[263/270] B # 87 LOW    checks=2   1661 ms validation=PASSED deploy=0 healthy_after=True
+[264/270] C # 87 LOW    checks=2   1680 ms validation=PASSED deploy=0 healthy_after=True
+[265/270] A # 88 MEDIUM checks=3   1783 ms validation=FAILED defect=dependency_validation fault=bad-version deploy=- healthy_after=True
+[266/270] B # 88 MEDIUM checks=3   1829 ms validation=FAILED defect=dependency_validation fault=bad-version deploy=- healthy_after=True
+[267/270] C # 88 MEDIUM checks=3   1960 ms validation=FAILED defect=dependency_validation fault=bad-version deploy=- healthy_after=True
+[268/270] A # 89 LOW    checks=5  18321 ms validation=PASSED deploy=0 healthy_after=True
+[269/270] B # 89 LOW    checks=2   1615 ms validation=PASSED deploy=0 healthy_after=True
+[270/270] C # 89 LOW    checks=2   1628 ms validation=PASSED deploy=0 healthy_after=True
+Done in 3443.9 s. Results: /Users/kshitij/Desktop/Bits project/results/full-n30-s42

@@ -1,0 +1,1229 @@
+{
+  "run_label": "bench-20261221T173838Z-s42",
+  "command": "python scripts/benchmark.py --runs 30 --seed 42 --out '/Users/kshitij/Desktop/Bits project/results/full-n30-s42'",
+  "seed": 42,
+  "runs_per_tier": 30,
+  "experiments": [
+    "A",
+    "B",
+    "C"
+  ],
+  "defect_rate": 0.2,
+  "fault_rate": 0.2,
+  "verify_timeout_s": 1.0,
+  "verify_retries": 1,
+  "slow_fault_s": 2.0,
+  "defect_weights": {
+    "unit_tests": 0.35,
+    "configuration_validation": 0.1,
+    "dependency_validation": 0.15,
+    "integration_tests": 0.25,
+    "expanded_smoke_tests": 0.15
+  },
+  "tier_centres": {
+    "LOW": [
+      8.0,
+      42.0
+    ],
+    "MEDIUM": [
+      40.0,
+      68.0
+    ],
+    "HIGH": [
+      70.0,
+      96.0
+    ]
+  },
+  "factor_sd": 10.0,
+  "git_commit": "fe9c261d950aeccb94212ac322066f034e691830",
+  "git_dirty": false,
+  "python": "3.9.6",
+  "platform": "macOS-27.3-arm64-arm-64bit",
+  "started_at": "2026-12-21T17:38:38.987700+00:00",
+  "finished_at": "2026-12-21T18:36:02.877264+00:00",
+  "wall_clock_s": 3443.9,
+  "workload": [
+    {
+      "index": 0,
+      "tier": "MEDIUM",
+      "factors": [
+        70,
+        59,
+        52,
+        68
+      ],
+      "defect": null,
+      "fault": "bad-health",
+      "version": "v2-fault-bad-health"
+    },
+    {
+      "index": 1,
+      "tier": "HIGH",
+      "factors": [
+        87,
+        69,
+        79,
+        71
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v3"
+    },
+    {
+      "index": 2,
+      "tier": "HIGH",
+      "factors": [
+        89,
+        82,
+        81,
+        76
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v4"
+    },
+    {
+      "index": 3,
+      "tier": "MEDIUM",
+      "factors": [
+        39,
+        49,
+        58,
+        38
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v5"
+    },
+    {
+      "index": 4,
+      "tier": "HIGH",
+      "factors": [
+        75,
+        76,
+        67,
+        73
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v6"
+    },
+    {
+      "index": 5,
+      "tier": "MEDIUM",
+      "factors": [
+        54,
+        61,
+        45,
+        48
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v7"
+    },
+    {
+      "index": 6,
+      "tier": "LOW",
+      "factors": [
+        10,
+        26,
+        11,
+        25
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v8"
+    },
+    {
+      "index": 7,
+      "tier": "HIGH",
+      "factors": [
+        74,
+        74,
+        74,
+        85
+      ],
+      "defect": "expanded_smoke_tests",
+      "fault": "bad-version",
+      "version": "v9-fault-bad-version"
+    },
+    {
+      "index": 8,
+      "tier": "MEDIUM",
+      "factors": [
+        49,
+        51,
+        39,
+        26
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v10"
+    },
+    {
+      "index": 9,
+      "tier": "MEDIUM",
+      "factors": [
+        55,
+        63,
+        69,
+        57
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v11"
+    },
+    {
+      "index": 10,
+      "tier": "HIGH",
+      "factors": [
+        64,
+        77,
+        82,
+        81
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v12"
+    },
+    {
+      "index": 11,
+      "tier": "LOW",
+      "factors": [
+        20,
+        23,
+        53,
+        12
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v13"
+    },
+    {
+      "index": 12,
+      "tier": "LOW",
+      "factors": [
+        16,
+        26,
+        16,
+        5
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v14"
+    },
+    {
+      "index": 13,
+      "tier": "MEDIUM",
+      "factors": [
+        54,
+        53,
+        50,
+        48
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v15"
+    },
+    {
+      "index": 14,
+      "tier": "LOW",
+      "factors": [
+        18,
+        16,
+        12,
+        11
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v16"
+    },
+    {
+      "index": 15,
+      "tier": "LOW",
+      "factors": [
+        22,
+        11,
+        10,
+        2
+      ],
+      "defect": "dependency_validation",
+      "fault": null,
+      "version": "v17"
+    },
+    {
+      "index": 16,
+      "tier": "HIGH",
+      "factors": [
+        86,
+        78,
+        94,
+        91
+      ],
+      "defect": null,
+      "fault": "slow",
+      "version": "v18-fault-slow"
+    },
+    {
+      "index": 17,
+      "tier": "LOW",
+      "factors": [
+        29,
+        28,
+        23,
+        52
+      ],
+      "defect": "expanded_smoke_tests",
+      "fault": null,
+      "version": "v19"
+    },
+    {
+      "index": 18,
+      "tier": "LOW",
+      "factors": [
+        42,
+        29,
+        39,
+        49
+      ],
+      "defect": "configuration_validation",
+      "fault": null,
+      "version": "v20"
+    },
+    {
+      "index": 19,
+      "tier": "HIGH",
+      "factors": [
+        81,
+        92,
+        85,
+        73
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v21"
+    },
+    {
+      "index": 20,
+      "tier": "LOW",
+      "factors": [
+        23,
+        0,
+        11,
+        0
+      ],
+      "defect": "integration_tests",
+      "fault": null,
+      "version": "v22"
+    },
+    {
+      "index": 21,
+      "tier": "HIGH",
+      "factors": [
+        64,
+        97,
+        84,
+        86
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v23"
+    },
+    {
+      "index": 22,
+      "tier": "LOW",
+      "factors": [
+        26,
+        9,
+        7,
+        43
+      ],
+      "defect": "dependency_validation",
+      "fault": null,
+      "version": "v24"
+    },
+    {
+      "index": 23,
+      "tier": "MEDIUM",
+      "factors": [
+        40,
+        60,
+        45,
+        61
+      ],
+      "defect": null,
+      "fault": "bad-health",
+      "version": "v25-fault-bad-health"
+    },
+    {
+      "index": 24,
+      "tier": "MEDIUM",
+      "factors": [
+        68,
+        53,
+        55,
+        70
+      ],
+      "defect": null,
+      "fault": "slow",
+      "version": "v26-fault-slow"
+    },
+    {
+      "index": 25,
+      "tier": "LOW",
+      "factors": [
+        28,
+        8,
+        28,
+        3
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v27"
+    },
+    {
+      "index": 26,
+      "tier": "MEDIUM",
+      "factors": [
+        73,
+        35,
+        75,
+        57
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v28"
+    },
+    {
+      "index": 27,
+      "tier": "LOW",
+      "factors": [
+        13,
+        6,
+        23,
+        29
+      ],
+      "defect": null,
+      "fault": "slow",
+      "version": "v29-fault-slow"
+    },
+    {
+      "index": 28,
+      "tier": "HIGH",
+      "factors": [
+        73,
+        100,
+        90,
+        94
+      ],
+      "defect": "configuration_validation",
+      "fault": "bad-version",
+      "version": "v30-fault-bad-version"
+    },
+    {
+      "index": 29,
+      "tier": "LOW",
+      "factors": [
+        31,
+        11,
+        25,
+        27
+      ],
+      "defect": "integration_tests",
+      "fault": null,
+      "version": "v31"
+    },
+    {
+      "index": 30,
+      "tier": "LOW",
+      "factors": [
+        30,
+        14,
+        6,
+        13
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v32"
+    },
+    {
+      "index": 31,
+      "tier": "HIGH",
+      "factors": [
+        77,
+        88,
+        73,
+        72
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v33"
+    },
+    {
+      "index": 32,
+      "tier": "HIGH",
+      "factors": [
+        100,
+        87,
+        94,
+        81
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v34"
+    },
+    {
+      "index": 33,
+      "tier": "MEDIUM",
+      "factors": [
+        41,
+        47,
+        33,
+        39
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v35"
+    },
+    {
+      "index": 34,
+      "tier": "LOW",
+      "factors": [
+        34,
+        32,
+        33,
+        44
+      ],
+      "defect": null,
+      "fault": "slow",
+      "version": "v36-fault-slow"
+    },
+    {
+      "index": 35,
+      "tier": "HIGH",
+      "factors": [
+        91,
+        97,
+        100,
+        80
+      ],
+      "defect": "integration_tests",
+      "fault": null,
+      "version": "v37"
+    },
+    {
+      "index": 36,
+      "tier": "LOW",
+      "factors": [
+        21,
+        14,
+        15,
+        0
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v38"
+    },
+    {
+      "index": 37,
+      "tier": "LOW",
+      "factors": [
+        36,
+        29,
+        38,
+        44
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v39"
+    },
+    {
+      "index": 38,
+      "tier": "LOW",
+      "factors": [
+        42,
+        32,
+        35,
+        31
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v40"
+    },
+    {
+      "index": 39,
+      "tier": "HIGH",
+      "factors": [
+        96,
+        91,
+        87,
+        85
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v41"
+    },
+    {
+      "index": 40,
+      "tier": "HIGH",
+      "factors": [
+        100,
+        93,
+        93,
+        100
+      ],
+      "defect": "unit_tests",
+      "fault": null,
+      "version": "v42"
+    },
+    {
+      "index": 41,
+      "tier": "HIGH",
+      "factors": [
+        100,
+        95,
+        74,
+        82
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v43"
+    },
+    {
+      "index": 42,
+      "tier": "MEDIUM",
+      "factors": [
+        50,
+        63,
+        48,
+        57
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v44"
+    },
+    {
+      "index": 43,
+      "tier": "LOW",
+      "factors": [
+        15,
+        4,
+        35,
+        12
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v45"
+    },
+    {
+      "index": 44,
+      "tier": "HIGH",
+      "factors": [
+        90,
+        100,
+        96,
+        100
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v46"
+    },
+    {
+      "index": 45,
+      "tier": "MEDIUM",
+      "factors": [
+        36,
+        46,
+        50,
+        36
+      ],
+      "defect": "expanded_smoke_tests",
+      "fault": null,
+      "version": "v47"
+    },
+    {
+      "index": 46,
+      "tier": "HIGH",
+      "factors": [
+        69,
+        88,
+        85,
+        71
+      ],
+      "defect": null,
+      "fault": "bad-health",
+      "version": "v48-fault-bad-health"
+    },
+    {
+      "index": 47,
+      "tier": "MEDIUM",
+      "factors": [
+        49,
+        38,
+        52,
+        38
+      ],
+      "defect": "configuration_validation",
+      "fault": "bad-version",
+      "version": "v49-fault-bad-version"
+    },
+    {
+      "index": 48,
+      "tier": "HIGH",
+      "factors": [
+        82,
+        54,
+        71,
+        72
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v50"
+    },
+    {
+      "index": 49,
+      "tier": "HIGH",
+      "factors": [
+        84,
+        97,
+        72,
+        63
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v51"
+    },
+    {
+      "index": 50,
+      "tier": "LOW",
+      "factors": [
+        13,
+        18,
+        16,
+        0
+      ],
+      "defect": null,
+      "fault": "crash",
+      "version": "v52-fault-crash"
+    },
+    {
+      "index": 51,
+      "tier": "MEDIUM",
+      "factors": [
+        55,
+        45,
+        44,
+        42
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v53"
+    },
+    {
+      "index": 52,
+      "tier": "MEDIUM",
+      "factors": [
+        75,
+        66,
+        61,
+        77
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v54"
+    },
+    {
+      "index": 53,
+      "tier": "MEDIUM",
+      "factors": [
+        52,
+        64,
+        47,
+        55
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v55"
+    },
+    {
+      "index": 54,
+      "tier": "MEDIUM",
+      "factors": [
+        44,
+        26,
+        51,
+        43
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v56"
+    },
+    {
+      "index": 55,
+      "tier": "LOW",
+      "factors": [
+        23,
+        19,
+        0,
+        24
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v57"
+    },
+    {
+      "index": 56,
+      "tier": "HIGH",
+      "factors": [
+        63,
+        80,
+        82,
+        55
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v58"
+    },
+    {
+      "index": 57,
+      "tier": "LOW",
+      "factors": [
+        27,
+        28,
+        19,
+        20
+      ],
+      "defect": null,
+      "fault": "bad-version",
+      "version": "v59-fault-bad-version"
+    },
+    {
+      "index": 58,
+      "tier": "MEDIUM",
+      "factors": [
+        59,
+        41,
+        29,
+        47
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v60"
+    },
+    {
+      "index": 59,
+      "tier": "HIGH",
+      "factors": [
+        83,
+        71,
+        76,
+        98
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v61"
+    },
+    {
+      "index": 60,
+      "tier": "LOW",
+      "factors": [
+        18,
+        23,
+        13,
+        5
+      ],
+      "defect": null,
+      "fault": "slow",
+      "version": "v62-fault-slow"
+    },
+    {
+      "index": 61,
+      "tier": "MEDIUM",
+      "factors": [
+        37,
+        59,
+        46,
+        60
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v63"
+    },
+    {
+      "index": 62,
+      "tier": "MEDIUM",
+      "factors": [
+        45,
+        47,
+        52,
+        41
+      ],
+      "defect": null,
+      "fault": "crash",
+      "version": "v64-fault-crash"
+    },
+    {
+      "index": 63,
+      "tier": "HIGH",
+      "factors": [
+        66,
+        82,
+        95,
+        87
+      ],
+      "defect": "integration_tests",
+      "fault": null,
+      "version": "v65"
+    },
+    {
+      "index": 64,
+      "tier": "HIGH",
+      "factors": [
+        84,
+        76,
+        75,
+        87
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v66"
+    },
+    {
+      "index": 65,
+      "tier": "HIGH",
+      "factors": [
+        67,
+        87,
+        78,
+        92
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v67"
+    },
+    {
+      "index": 66,
+      "tier": "HIGH",
+      "factors": [
+        90,
+        82,
+        72,
+        69
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v68"
+    },
+    {
+      "index": 67,
+      "tier": "MEDIUM",
+      "factors": [
+        50,
+        59,
+        49,
+        47
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v69"
+    },
+    {
+      "index": 68,
+      "tier": "MEDIUM",
+      "factors": [
+        61,
+        86,
+        39,
+        44
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v70"
+    },
+    {
+      "index": 69,
+      "tier": "HIGH",
+      "factors": [
+        99,
+        94,
+        100,
+        80
+      ],
+      "defect": null,
+      "fault": "crash",
+      "version": "v71-fault-crash"
+    },
+    {
+      "index": 70,
+      "tier": "MEDIUM",
+      "factors": [
+        41,
+        56,
+        52,
+        36
+      ],
+      "defect": "integration_tests",
+      "fault": null,
+      "version": "v72"
+    },
+    {
+      "index": 71,
+      "tier": "HIGH",
+      "factors": [
+        81,
+        76,
+        79,
+        78
+      ],
+      "defect": "expanded_smoke_tests",
+      "fault": null,
+      "version": "v73"
+    },
+    {
+      "index": 72,
+      "tier": "MEDIUM",
+      "factors": [
+        64,
+        74,
+        70,
+        60
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v74"
+    },
+    {
+      "index": 73,
+      "tier": "MEDIUM",
+      "factors": [
+        52,
+        42,
+        54,
+        51
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v75"
+    },
+    {
+      "index": 74,
+      "tier": "LOW",
+      "factors": [
+        24,
+        10,
+        28,
+        21
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v76"
+    },
+    {
+      "index": 75,
+      "tier": "MEDIUM",
+      "factors": [
+        48,
+        40,
+        42,
+        40
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v77"
+    },
+    {
+      "index": 76,
+      "tier": "LOW",
+      "factors": [
+        32,
+        27,
+        21,
+        53
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v78"
+    },
+    {
+      "index": 77,
+      "tier": "LOW",
+      "factors": [
+        10,
+        10,
+        6,
+        3
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v79"
+    },
+    {
+      "index": 78,
+      "tier": "HIGH",
+      "factors": [
+        68,
+        91,
+        78,
+        79
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v80"
+    },
+    {
+      "index": 79,
+      "tier": "MEDIUM",
+      "factors": [
+        51,
+        59,
+        47,
+        57
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v81"
+    },
+    {
+      "index": 80,
+      "tier": "HIGH",
+      "factors": [
+        86,
+        94,
+        88,
+        84
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v82"
+    },
+    {
+      "index": 81,
+      "tier": "MEDIUM",
+      "factors": [
+        66,
+        65,
+        72,
+        74
+      ],
+      "defect": "configuration_validation",
+      "fault": null,
+      "version": "v83"
+    },
+    {
+      "index": 82,
+      "tier": "LOW",
+      "factors": [
+        0,
+        0,
+        6,
+        15
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v84"
+    },
+    {
+      "index": 83,
+      "tier": "LOW",
+      "factors": [
+        0,
+        24,
+        32,
+        7
+      ],
+      "defect": null,
+      "fault": "bad-version",
+      "version": "v85-fault-bad-version"
+    },
+    {
+      "index": 84,
+      "tier": "MEDIUM",
+      "factors": [
+        49,
+        50,
+        46,
+        71
+      ],
+      "defect": "integration_tests",
+      "fault": null,
+      "version": "v86"
+    },
+    {
+      "index": 85,
+      "tier": "LOW",
+      "factors": [
+        28,
+        23,
+        34,
+        23
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v87"
+    },
+    {
+      "index": 86,
+      "tier": "HIGH",
+      "factors": [
+        88,
+        100,
+        100,
+        100
+      ],
+      "defect": null,
+      "fault": "slow",
+      "version": "v88-fault-slow"
+    },
+    {
+      "index": 87,
+      "tier": "LOW",
+      "factors": [
+        39,
+        30,
+        25,
+        45
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v89"
+    },
+    {
+      "index": 88,
+      "tier": "MEDIUM",
+      "factors": [
+        40,
+        52,
+        43,
+        57
+      ],
+      "defect": "dependency_validation",
+      "fault": "bad-version",
+      "version": "v90-fault-bad-version"
+    },
+    {
+      "index": 89,
+      "tier": "LOW",
+      "factors": [
+        8,
+        31,
+        18,
+        12
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v91"
+    }
+  ],
+  "files": [
+    "raw_runs.csv",
+    "summary.csv",
+    "timing.csv",
+    "comparison.csv",
+    "defects.csv",
+    "report.md",
+    "validation_time_by_tier.png",
+    "checks_executed.png",
+    "deployment_success_rate.png",
+    "rollback_counts.png"
+  ]
+}

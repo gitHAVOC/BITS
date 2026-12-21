@@ -1,0 +1,13 @@
+experiment,tier,runs,checks_planned_total,checks_executed_total,avg_checks_executed,failed_changes_detected,deploy_attempts,deploy_successes,deployment_success_rate_pct,pipeline_reported_successes,pipeline_reported_success_rate_pct,silent_bad_deployments,verification_failures,rollback_attempts,rollback_successes,unhealthy_after_pipeline,defects_injected,defects_detected,defects_missed,detection_rate_pct
+A,LOW,3,18,12,4.00,1,2,1,50.00,2,100.00,1,0,0,0,1,1,1,0,100.00
+A,MEDIUM,3,18,11,3.67,1,2,1,50.00,2,100.00,1,0,0,0,1,1,1,0,100.00
+A,HIGH,3,18,11,3.67,1,2,1,50.00,2,100.00,1,0,0,0,1,1,1,0,100.00
+A,ALL,9,54,34,3.78,3,6,3,50.00,6,100.00,3,0,0,0,3,3,3,0,100.00
+B,LOW,3,6,6,2.00,1,2,1,50.00,2,100.00,1,0,0,0,1,1,1,0,100.00
+B,MEDIUM,3,12,9,3.00,1,2,1,50.00,2,100.00,1,0,0,0,1,1,1,0,100.00
+B,HIGH,3,18,11,3.67,1,2,1,50.00,2,100.00,1,0,0,0,1,1,1,0,100.00
+B,ALL,9,36,26,2.89,3,6,3,50.00,6,100.00,3,0,0,0,3,3,3,0,100.00
+C,LOW,3,6,6,2.00,1,2,1,50.00,1,50.00,0,1,1,1,0,1,1,0,100.00
+C,MEDIUM,3,12,9,3.00,1,2,1,50.00,1,50.00,0,1,1,1,0,1,1,0,100.00
+C,HIGH,3,18,11,3.67,1,2,1,50.00,1,50.00,0,1,1,1,0,1,1,0,100.00
+C,ALL,9,36,26,2.89,3,6,3,50.00,3,50.00,0,3,3,3,0,3,3,0,100.00

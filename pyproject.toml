@@ -21,6 +21,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["B011"]
+"scripts/render_evaluation.py" = ["E501"]  # long markdown table/text templates
 
 [tool.ruff.format]
 quote-style = "double"

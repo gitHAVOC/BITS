@@ -1,0 +1,176 @@
+{
+  "run_label": "bench-20261221T184156Z-s7",
+  "command": "python scripts/benchmark.py --runs 3 --seed 7 --out '/Users/kshitij/Desktop/Bits project/results/repro-n3-s7-b'",
+  "seed": 7,
+  "runs_per_tier": 3,
+  "experiments": [
+    "A",
+    "B",
+    "C"
+  ],
+  "defect_rate": 0.2,
+  "fault_rate": 0.2,
+  "verify_timeout_s": 1.0,
+  "verify_retries": 1,
+  "slow_fault_s": 2.0,
+  "defect_weights": {
+    "unit_tests": 0.35,
+    "configuration_validation": 0.1,
+    "dependency_validation": 0.15,
+    "integration_tests": 0.25,
+    "expanded_smoke_tests": 0.15
+  },
+  "tier_centres": {
+    "LOW": [
+      8.0,
+      42.0
+    ],
+    "MEDIUM": [
+      40.0,
+      68.0
+    ],
+    "HIGH": [
+      70.0,
+      96.0
+    ]
+  },
+  "factor_sd": 10.0,
+  "git_commit": "fe9c261d950aeccb94212ac322066f034e691830",
+  "git_dirty": false,
+  "python": "3.9.6",
+  "platform": "macOS-27.3-arm64-arm-64bit",
+  "started_at": "2026-12-21T18:41:56.714897+00:00",
+  "finished_at": "2026-12-21T18:45:57.141787+00:00",
+  "wall_clock_s": 240.4,
+  "workload": [
+    {
+      "index": 0,
+      "tier": "LOW",
+      "factors": [
+        26,
+        15,
+        28,
+        14
+      ],
+      "defect": null,
+      "fault": "bad-version",
+      "version": "v2-fault-bad-version"
+    },
+    {
+      "index": 1,
+      "tier": "HIGH",
+      "factors": [
+        100,
+        85,
+        88,
+        87
+      ],
+      "defect": null,
+      "fault": "crash",
+      "version": "v3-fault-crash"
+    },
+    {
+      "index": 2,
+      "tier": "MEDIUM",
+      "factors": [
+        54,
+        65,
+        44,
+        45
+      ],
+      "defect": null,
+      "fault": "bad-version",
+      "version": "v4-fault-bad-version"
+    },
+    {
+      "index": 3,
+      "tier": "LOW",
+      "factors": [
+        4,
+        3,
+        18,
+        0
+      ],
+      "defect": "configuration_validation",
+      "fault": null,
+      "version": "v5"
+    },
+    {
+      "index": 4,
+      "tier": "MEDIUM",
+      "factors": [
+        51,
+        66,
+        54,
+        69
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v6"
+    },
+    {
+      "index": 5,
+      "tier": "HIGH",
+      "factors": [
+        81,
+        96,
+        65,
+        76
+      ],
+      "defect": "unit_tests",
+      "fault": null,
+      "version": "v7"
+    },
+    {
+      "index": 6,
+      "tier": "LOW",
+      "factors": [
+        11,
+        27,
+        30,
+        15
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v8"
+    },
+    {
+      "index": 7,
+      "tier": "MEDIUM",
+      "factors": [
+        63,
+        62,
+        68,
+        59
+      ],
+      "defect": "unit_tests",
+      "fault": null,
+      "version": "v9"
+    },
+    {
+      "index": 8,
+      "tier": "HIGH",
+      "factors": [
+        88,
+        87,
+        85,
+        75
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v10"
+    }
+  ],
+  "files": [
+    "raw_runs.csv",
+    "summary.csv",
+    "timing.csv",
+    "comparison.csv",
+    "defects.csv",
+    "report.md",
+    "validation_time_by_tier.png",
+    "checks_executed.png",
+    "deployment_success_rate.png",
+    "rollback_counts.png"
+  ]
+}
