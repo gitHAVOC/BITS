@@ -13,27 +13,34 @@ Python 3.11+, FastAPI, Uvicorn, Pydantic v2, SQLite 3 (stdlib `sqlite3`, foreign
 ## Layout
 
 ```
-app/main.py            Framework backend: API, risk engine, policy, persistence, reports
-sample_app/main.py     Deployment target (port 9000), exposes / and /health with version
-scripts/validate.py    Risk-based validation runner, posts evidence to the API
-scripts/deploy.py      Deploy, verify /health version, rollback
-tests/test_framework.py  Unit (risk/policy) and API integration tests
+app/main.py            Routes; app/risk.py (scoring, policy), app/gate.py, app/auth.py,
+                       app/db.py (migrations), app/repository.py, app/reports.py
+app/static/dashboard/  Static dashboard served at /dashboard
+sample_app/main.py     Deployment target (port 9000), /health with version, fault injection
+scripts/validate.py    Risk-based (or conventional) validation runner
+scripts/deploy.py      Gate, deploy, verify, rollback via scripts/adapters/
+scripts/benchmark.py   Experiments A, B, C harness (results/ output)
+scripts/fwctl.py       API helper for Jenkins; scripts/manage_keys.py API keys
+tests/unit|integration|smoke  Test suites (markers assigned by directory)
 data/                  Runtime DB and version files (git-ignored)
 Jenkinsfile            CI/CD pipeline with approval gate and auto-rollback
-docs/                  Source implementation document (.docx) and generated docs
+docs/                  Source document, AUDIT, DECISIONS, ARCHITECTURE, API, DATABASE, EVALUATION
 ```
 
 ## Commands
 
 ```bash
-python -m venv venv && source venv/bin/activate     # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload    # framework API, /docs for Swagger
-uvicorn sample_app.main:app --host 127.0.0.1 --port 9000      # target app
-pytest -v                                                      # full suite
+make install                                   # .venv + runtime and dev dependencies
+make test                                      # pytest (all suites)
+make lint                                      # ruff check + format check
+make run-api-dev                               # API on :8000 with AUTH_ENABLED=false
+make run-sample                                # sample app on :9000
+python scripts/manage_keys.py create --name me --role admin
 python scripts/validate.py --change-id 1
-python scripts/deploy.py deploy --version v2 --url http://127.0.0.1:9000
+python scripts/deploy.py deploy --change-id 1 --version v2 --url http://127.0.0.1:9000
 python scripts/deploy.py rollback --url http://127.0.0.1:9000
+make benchmark                                 # Experiments A, B, C (about an hour)
+python scripts/gen_docs.py                     # regenerate docs/API.md and docs/DATABASE.md
 ```
 
 Both services must run from the repo root so they share `data/`.
