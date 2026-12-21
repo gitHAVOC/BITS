@@ -25,6 +25,14 @@ REPO = Path(__file__).resolve().parent.parent
 DEFAULT_CORS = "https://githavoc.github.io,http://127.0.0.1:5173,http://localhost:5173"
 
 
+def port_in_use(port: int) -> bool:
+    import socket
+
+    with socket.socket() as sock:
+        sock.settimeout(0.5)
+        return sock.connect_ex(("127.0.0.1", port)) == 0
+
+
 def wait_for(url: str, proc: subprocess.Popen, seconds: float = 30) -> None:
     deadline = time.time() + seconds
     while time.time() < deadline:
@@ -55,6 +63,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "JOBS_ENABLED": "true",
         "SAMPLE_APP_URL": sample_url,
     }
+    busy = [p for p in (args.api_port, args.sample_port) if port_in_use(p)]
+    if busy:
+        print(
+            f"error: port {' and '.join(map(str, busy))} already in use. Is another stack still "
+            "running (stop it with Ctrl-C in its terminal)? Or pass --api-port/--sample-port.",
+            file=sys.stderr,
+        )
+        return 2
     procs: List[subprocess.Popen] = []
     try:
         for module, port in (("sample_app.main", args.sample_port), ("app.main", args.api_port)):
