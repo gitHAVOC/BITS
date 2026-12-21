@@ -29,9 +29,10 @@ def framework_url(override: Optional[str] = None) -> str:
     return (override or os.environ.get("FRAMEWORK_URL") or DEFAULT_FRAMEWORK_URL).rstrip("/")
 
 
-def new_http() -> Any:
+def new_http(api_key: Optional[str] = None) -> Any:
+    """requests.Session that sends ``X-API-Key`` (argument, else FRAMEWORK_API_KEY)."""
     session = requests.Session()
-    api_key = os.environ.get("FRAMEWORK_API_KEY")
+    api_key = api_key or os.environ.get("FRAMEWORK_API_KEY")
     if api_key:
         session.headers["X-API-Key"] = api_key
     return session

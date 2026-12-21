@@ -13,6 +13,7 @@ from typing import Callable, Dict, Iterator
 import pytest
 from fastapi.testclient import TestClient
 
+from app import ratelimit
 from app.db import initialize_db
 from app.main import app
 
@@ -41,6 +42,11 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("VERSION_HISTORY_FILE", str(tmp_path / "version_history.txt"))
     monkeypatch.delenv("INJECT_FAILURE", raising=False)
     monkeypatch.delenv("FAULT_MODE", raising=False)
+    monkeypatch.delenv("FRAMEWORK_API_KEY", raising=False)
+    # Development profile by default; tests/integration/test_auth.py turns auth on.
+    monkeypatch.setenv("AUTH_ENABLED", "false")
+    monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "1000000")
+    ratelimit.reset()
     return db
 
 

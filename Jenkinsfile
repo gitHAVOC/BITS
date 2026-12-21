@@ -52,6 +52,9 @@ pipeline {
         FRAMEWORK_URL  = 'http://127.0.0.1:8000'
         SAMPLE_APP_URL = 'http://127.0.0.1:9000'
         PYTHONUNBUFFERED = '1'
+        // Secret-text credential holding a framework API key with the 'submitter' role
+        // (create it with: python scripts/manage_keys.py create --name jenkins --role submitter).
+        FRAMEWORK_API_KEY = credentials('bits-framework-submitter-key')
     }
 
     stages {
@@ -134,9 +137,14 @@ pipeline {
                     }
                     // Approver identity and free text go through environment variables,
                     // never through shell interpolation.
-                    withEnv(["APPROVAL_APPROVER=${answer.APPROVER}",
-                             "APPROVAL_JUSTIFICATION=${answer.JUSTIFICATION ?: ''}"]) {
-                        run("${py()} scripts/fwctl.py approve --change-id ${params.CHANGE_ID} --decision ${answer.DECISION}")
+                    // The approval is made with an 'approver'-role key; the framework records that
+                    // key's name as the approver and the Jenkins user as on_behalf_of.
+                    withCredentials([string(credentialsId: 'bits-framework-approver-key',
+                                            variable: 'FRAMEWORK_API_KEY')]) {
+                        withEnv(["APPROVAL_APPROVER=${answer.APPROVER}",
+                                 "APPROVAL_JUSTIFICATION=${answer.JUSTIFICATION ?: ''}"]) {
+                            run("${py()} scripts/fwctl.py approve --change-id ${params.CHANGE_ID} --decision ${answer.DECISION}")
+                        }
                     }
                     APPROVAL_STATUS = answer.DECISION
                     if (answer.DECISION != 'APPROVED') {

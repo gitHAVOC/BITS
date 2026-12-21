@@ -29,7 +29,7 @@ RollbackStatus = Literal["NOT_REQUIRED", "ATTEMPTED", "SUCCESS", "FAILED"]
 
 class ChangeRequest(BaseModel):
     title: str = Field(min_length=3, max_length=150)
-    description: str = Field(min_length=5)
+    description: str = Field(min_length=5, max_length=5000)
     impact: int = Field(ge=0, le=100, strict=True)
     complexity: int = Field(ge=0, le=100, strict=True)
     criticality: int = Field(ge=0, le=100, strict=True)
@@ -51,7 +51,7 @@ class ValidationRequest(BaseModel):
     # Kept as a case-insensitive string for backward compatibility: v1.1 accepted
     # "passed" and answered an unknown status with HTTP 400 (not 422). See D-004.
     status: str = Field(json_schema_extra={"enum": list(VALIDATION_STATUSES)})
-    evidence: Optional[str] = None
+    evidence: Optional[str] = Field(default=None, max_length=20000)
     duration_ms: Optional[int] = Field(default=None, ge=0)
     # Set by scripts/validate.py. "conventional" (Experiment A baseline) may record checks
     # outside the change's policy; anything else must stay inside it.
@@ -63,7 +63,10 @@ Decision = Literal["APPROVED", "REJECTED"]
 
 
 class ApprovalRequest(BaseModel):
-    approver: str = Field(min_length=1, max_length=100)
+    # Ignored when auth is enabled: the approver is the authenticated principal. A different
+    # name given here is kept as ``on_behalf_of`` (e.g. the Jenkins user who clicked Approve).
+    approver: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    on_behalf_of: Optional[str] = Field(default=None, min_length=1, max_length=100)
     decision: Decision
     justification: Optional[str] = Field(default=None, max_length=2000)
 
@@ -75,7 +78,7 @@ class ApprovalRequest(BaseModel):
 
 
 class GateOverrideRequest(BaseModel):
-    actor: str = Field(min_length=1, max_length=100)
+    actor: Optional[str] = Field(default=None, min_length=1, max_length=100)
     reason: str = Field(min_length=10, max_length=2000)
 
 
@@ -87,7 +90,7 @@ class PipelineRequest(BaseModel):
     deployment_status: DeploymentStatus = "NOT_STARTED"
     verification_status: VerificationStatus = "NOT_STARTED"
     rollback_status: RollbackStatus = "NOT_REQUIRED"
-    details: Optional[str] = None
+    details: Optional[str] = Field(default=None, max_length=2000)
     duration_ms: Optional[int] = Field(default=None, ge=0)
 
 

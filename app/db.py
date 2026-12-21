@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from typing import Callable, Iterator, List, Optional, Tuple
 
 from app import config
+from app.context import current_actor
 
 
 def now() -> str:
@@ -206,6 +207,26 @@ def _m005_instrumentation(db: sqlite3.Connection) -> None:
     db.execute("CREATE INDEX IF NOT EXISTS idx_exp_label ON experiment_runs(run_label)")
 
 
+def _m006_security(db: sqlite3.Connection) -> None:
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS api_keys (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            key_id TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            role TEXT NOT NULL CHECK (role IN ('submitter', 'approver', 'admin')),
+            salt TEXT NOT NULL,
+            key_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            revoked_at TEXT
+        )
+        """
+    )
+    add_column(db, "audit", "actor", "TEXT")
+    add_column(db, "approvals", "key_id", "TEXT")
+    add_column(db, "approvals", "on_behalf_of", "TEXT")
+
+
 Migration = Tuple[int, str, Callable[[sqlite3.Connection], None]]
 
 MIGRATIONS: List[Migration] = [
@@ -214,6 +235,7 @@ MIGRATIONS: List[Migration] = [
     (3, "foreign-key indexes", _m003_indexes),
     (4, "approvals table, validation invalidation", _m004_approvals_and_invalidation),
     (5, "timing columns, validation mode, experiment_runs", _m005_instrumentation),
+    (6, "api keys, audit actor, approver key", _m006_security),
 ]
 
 
@@ -251,10 +273,17 @@ def initialize_db(path: Optional[str] = None) -> None:
 
 
 def audit_event(
-    db: sqlite3.Connection, change_id: Optional[int], event: str, details: str = ""
+    db: sqlite3.Connection,
+    change_id: Optional[int],
+    event: str,
+    details: str = "",
+    actor: Optional[str] = None,
 ) -> None:
-    """Append an audit row inside the caller's transaction (invariant 3)."""
+    """Append an audit row inside the caller's transaction (invariant 3).
+
+    The actor defaults to the authenticated caller of the current request.
+    """
     db.execute(
-        "INSERT INTO audit (change_id, event, details, created_at) VALUES (?, ?, ?, ?)",
-        (change_id, event, details, now()),
+        "INSERT INTO audit (change_id, event, details, created_at, actor) VALUES (?, ?, ?, ?, ?)",
+        (change_id, event, details, now(), actor or current_actor.get()),
     )

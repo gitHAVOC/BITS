@@ -13,18 +13,44 @@ the pipeline.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt -r requirements-dev.txt  # or: make install
-pytest                                                   # expected: 199 passed
+pytest                                                   # expected: 259 passed
 ```
 
 Python 3.9 to 3.12 are supported (see `docs/DECISIONS.md` D-001).
 
+## Authentication
+
+The API requires an `X-API-Key` header on everything except `/`, `/api/health` and the
+OpenAPI docs. Keys are created with a CLI that writes to the framework database; only a
+salted SHA-256 hash is stored.
+
+```bash
+python scripts/manage_keys.py create --name alice --role submitter   # prints the key once
+python scripts/manage_keys.py create --name bob --role approver
+python scripts/manage_keys.py list
+python scripts/manage_keys.py revoke <key_id>
+export FRAMEWORK_API_KEY=bits_...   # the scripts send this as X-API-Key
+```
+
+| Role | May |
+|---|---|
+| submitter | register and reassess changes, record validations, pipeline and experiment runs, read |
+| approver | record approvals (the approver is the key's name, never a name in the body), read |
+| admin | everything, including gate overrides and the CSV export |
+
+Writes are rate limited per key (`RATE_LIMIT_PER_MINUTE`, default 120, HTTP 429 with
+`Retry-After`). For a local demo, the **development profile** turns authentication off:
+`AUTH_ENABLED=false` (`make run-api-dev`). Every audit event records its `actor`.
+
 ## Run guide
 
-Run both services from the repository root so they share `data/`.
+Run both services from the repository root so they share `data/`. The commands below use
+the development profile; with authentication on, add `-H "X-API-Key: $FRAMEWORK_API_KEY"` to
+each curl call and export `FRAMEWORK_API_KEY` for the scripts.
 
 ```bash
 # Terminal 1: framework API (Swagger UI at http://127.0.0.1:8000/docs)
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload        # or: make run-api
+AUTH_ENABLED=false uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload   # or: make run-api-dev
 
 # Terminal 2: sample application (http://127.0.0.1:9000/health)
 uvicorn sample_app.main:app --host 127.0.0.1 --port 9000          # or: make run-sample
@@ -124,7 +150,10 @@ point), so 40.00 and 70.00 are classified exactly (`app/risk.py`, constants `WEI
 
 | Variable | Default | Used by |
 |---|---|---|
-| `DB_PATH` | `data/framework.db` | API |
+| `DB_PATH` | `data/framework.db` | API, `manage_keys.py` |
+| `AUTH_ENABLED` | `true` | API (`false` = development profile) |
+| `RATE_LIMIT_PER_MINUTE` | `120` | API, write endpoints per key |
+| `FRAMEWORK_API_KEY` | unset | scripts (sent as `X-API-Key`) |
 | `FRAMEWORK_URL` | `http://127.0.0.1:8000` | scripts |
 | `SAMPLE_APP_URL` | `http://127.0.0.1:9000` | `deploy.py`, `demo_flow.py` |
 | `VERSION_FILE` | `data/current_version.txt` | sample app, `deploy.py` |

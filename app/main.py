@@ -8,12 +8,13 @@ import json
 from contextlib import asynccontextmanager
 from typing import AsyncIterator, Optional
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from app import gate as gatemod
 from app import reports
 from app import repository as repo
+from app.auth import Principal, auth_enabled, require
 from app.db import initialize_db, now
 from app.models import (
     VALIDATION_STATUSES,
@@ -46,6 +47,14 @@ app = FastAPI(
 )
 
 
+# Role requirements (admin always passes). Writes are rate limited per API key.
+READ = require()
+SUBMIT = require("submitter", write=True)
+APPROVE = require("approver", write=True)
+ADMIN = require("admin")
+ADMIN_WRITE = require("admin", write=True)
+
+
 @app.exception_handler(repo.NotFound)
 async def not_found_handler(_: Request, exc: repo.NotFound) -> JSONResponse:
     return JSONResponse(status_code=404, content={"detail": str(exc)})
@@ -53,6 +62,16 @@ async def not_found_handler(_: Request, exc: repo.NotFound) -> JSONResponse:
 
 def change_or_404(change_id: int) -> dict:
     return repo.get_change(change_id)
+
+
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def csv_safe(value: object) -> object:
+    """Neutralise spreadsheet formula injection (OWASP): prefix risky text with a quote."""
+    if isinstance(value, str) and value.startswith(FORMULA_PREFIXES):
+        return "'" + value
+    return value
 
 
 @app.get("/")
@@ -69,7 +88,7 @@ def health() -> dict:
     return {"status": "UP", "timestamp": now()}
 
 
-@app.post("/api/changes", status_code=201)
+@app.post("/api/changes", status_code=201, dependencies=[Depends(SUBMIT)])
 def create_change(request: ChangeRequest) -> dict:
     factors = {name: getattr(request, name) for name in FACTORS}
     score, level = calculate_risk(**factors)
@@ -82,22 +101,22 @@ def create_change(request: ChangeRequest) -> dict:
     }
 
 
-@app.get("/api/changes")
+@app.get("/api/changes", dependencies=[Depends(READ)])
 def list_changes() -> list:
     return repo.list_changes()
 
 
-@app.get("/api/changes/{change_id}")
+@app.get("/api/changes/{change_id}", dependencies=[Depends(READ)])
 def get_change(change_id: int) -> dict:
     return change_or_404(change_id)
 
 
-@app.get("/api/changes/{change_id}/policy")
+@app.get("/api/changes/{change_id}/policy", dependencies=[Depends(READ)])
 def change_policy(change_id: int) -> dict:
     return get_policy(change_or_404(change_id)["risk_level"])
 
 
-@app.post("/api/changes/{change_id}/reassess")
+@app.post("/api/changes/{change_id}/reassess", dependencies=[Depends(SUBMIT)])
 def reassess(change_id: int, request: Optional[ReassessRequest] = None) -> dict:
     change = change_or_404(change_id)
     factors = {
@@ -135,7 +154,9 @@ def reassess(change_id: int, request: Optional[ReassessRequest] = None) -> dict:
     }
 
 
-@app.post("/api/changes/{change_id}/validation-runs", status_code=201)
+@app.post(
+    "/api/changes/{change_id}/validation-runs", status_code=201, dependencies=[Depends(SUBMIT)]
+)
 def record_validation(change_id: int, request: ValidationRequest) -> dict:
     change = change_or_404(change_id)
     status = request.status.upper()
@@ -162,66 +183,85 @@ def record_validation(change_id: int, request: ValidationRequest) -> dict:
     return {"recorded": True, "status": status}
 
 
-@app.get("/api/changes/{change_id}/validation-runs")
+@app.get("/api/changes/{change_id}/validation-runs", dependencies=[Depends(READ)])
 def validation_history(change_id: int) -> list:
     change_or_404(change_id)
     return repo.list_validations(change_id)
 
 
-@app.post("/api/changes/{change_id}/pipeline-runs", status_code=201)
+@app.post("/api/changes/{change_id}/pipeline-runs", status_code=201, dependencies=[Depends(SUBMIT)])
 def record_pipeline(change_id: int, request: PipelineRequest) -> dict:
     change_or_404(change_id)
     run_id = repo.insert_pipeline_run(change_id, request.model_dump())
     return {"pipeline_run_id": run_id}
 
 
-@app.get("/api/changes/{change_id}/pipeline-runs")
+@app.get("/api/changes/{change_id}/pipeline-runs", dependencies=[Depends(READ)])
 def pipeline_history(change_id: int) -> list:
     change_or_404(change_id)
     return repo.list_pipeline_runs(change_id)
 
 
-@app.get("/api/changes/{change_id}/audit")
+@app.get("/api/changes/{change_id}/audit", dependencies=[Depends(READ)])
 def audit_history(change_id: int) -> list:
     change_or_404(change_id)
     return repo.list_audit(change_id)
 
 
 @app.post("/api/changes/{change_id}/approvals", status_code=201)
-def create_approval(change_id: int, request: ApprovalRequest) -> dict:
+def create_approval(
+    change_id: int, request: ApprovalRequest, principal: Principal = Depends(APPROVE)
+) -> dict:
+    """The approver is the authenticated principal, never a name from the body.
+
+    In the development profile (AUTH_ENABLED=false) there is no principal, so the body's
+    ``approver`` is used and is required.
+    """
     change_or_404(change_id)
+    if auth_enabled():
+        approver, key_id = principal.name, principal.key_id
+        on_behalf_of = request.on_behalf_of or (
+            request.approver if request.approver and request.approver != principal.name else None
+        )
+    else:
+        if not request.approver:
+            raise HTTPException(status_code=422, detail="approver is required when auth is off")
+        approver, key_id, on_behalf_of = request.approver, None, request.on_behalf_of
     return repo.insert_approval(
-        change_id, request.approver, request.decision, request.justification
+        change_id, approver, request.decision, request.justification, key_id, on_behalf_of
     )
 
 
-@app.get("/api/changes/{change_id}/approvals")
+@app.get("/api/changes/{change_id}/approvals", dependencies=[Depends(READ)])
 def approval_history(change_id: int) -> list:
     change_or_404(change_id)
     return repo.list_approvals(change_id)
 
 
-@app.get("/api/changes/{change_id}/gate")
+@app.get("/api/changes/{change_id}/gate", dependencies=[Depends(READ)])
 def deployment_gate(change_id: int) -> dict:
     return gatemod.evaluate(change_or_404(change_id))
 
 
 @app.post("/api/changes/{change_id}/gate-overrides", status_code=201)
-def override_gate(change_id: int, request: GateOverrideRequest) -> dict:
+def override_gate(
+    change_id: int, request: GateOverrideRequest, principal: Principal = Depends(ADMIN_WRITE)
+) -> dict:
     """Record a deliberate bypass of a closed gate. Writes a GATE_OVERRIDDEN audit event."""
     gate = gatemod.evaluate(change_or_404(change_id))
-    repo.record_gate_override(change_id, request.actor, request.reason, gate)
+    actor = principal.name if auth_enabled() else (request.actor or principal.name)
+    repo.record_gate_override(change_id, actor, request.reason, gate)
     return {"overridden": True, "gate": gate}
 
 
-@app.get("/api/reports/summary")
+@app.get("/api/reports/summary", dependencies=[Depends(READ)])
 def report_summary() -> dict:
     summary = repo.summary_counts()
     summary.update(reports.validation_averages(repo.validation_runs_by_tier()))
     return summary
 
 
-@app.post("/api/experiment-runs", status_code=201)
+@app.post("/api/experiment-runs", status_code=201, dependencies=[Depends(SUBMIT)])
 def record_experiment_run(request: ExperimentRunRequest) -> dict:
     change = change_or_404(request.change_id)
     fields = request.model_dump()
@@ -229,28 +269,34 @@ def record_experiment_run(request: ExperimentRunRequest) -> dict:
     return {"experiment_run_id": repo.insert_experiment_run(fields)}
 
 
-@app.get("/api/experiment-runs")
+@app.get("/api/experiment-runs", dependencies=[Depends(READ)])
 def list_experiment_runs(
     experiment: Optional[Experiment] = None, run_label: Optional[str] = None
 ) -> list:
     return repo.list_experiment_runs(experiment, run_label)
 
 
-@app.get("/api/reports/experiments")
+@app.get("/api/reports/experiments", dependencies=[Depends(READ)])
 def report_experiments(run_label: Optional[str] = None) -> dict:
     report = reports.experiments_report(repo.list_experiment_runs(None, run_label))
     report["run_label"] = run_label
     return report
 
 
-@app.get("/api/reports/export")
+@app.get("/api/reports/export", dependencies=[Depends(ADMIN)])
 def export_changes() -> StreamingResponse:
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(["ID", "Title", "Risk Score", "Risk Level", "Created At"])
     for row in repo.all_changes_ascending():
         writer.writerow(
-            [row["id"], row["title"], row["risk_score"], row["risk_level"], row["created_at"]]
+            [
+                row["id"],
+                csv_safe(row["title"]),
+                row["risk_score"],
+                row["risk_level"],
+                csv_safe(row["created_at"]),
+            ]
         )
     return StreamingResponse(
         iter([output.getvalue()]),

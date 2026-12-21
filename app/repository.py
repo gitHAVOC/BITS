@@ -178,13 +178,18 @@ def list_pipeline_runs(change_id: int) -> List[Dict[str, Any]]:
 
 
 def insert_approval(
-    change_id: int, approver: str, decision: str, justification: Optional[str]
+    change_id: int,
+    approver: str,
+    decision: str,
+    justification: Optional[str],
+    key_id: Optional[str] = None,
+    on_behalf_of: Optional[str] = None,
 ) -> Dict[str, Any]:
     with transaction() as db:
         cursor = db.execute(
-            "INSERT INTO approvals (change_id, approver, decision, justification, created_at) "
-            "VALUES (?, ?, ?, ?, ?)",
-            (change_id, approver, decision, justification, now()),
+            "INSERT INTO approvals (change_id, approver, decision, justification, created_at, "
+            "key_id, on_behalf_of) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (change_id, approver, decision, justification, now(), key_id, on_behalf_of),
         )
         approval_id = int(cursor.lastrowid or 0)
         audit_event(
@@ -192,7 +197,13 @@ def insert_approval(
             change_id,
             f"APPROVAL_{decision}",
             json.dumps(
-                {"approval_id": approval_id, "approver": approver, "justification": justification}
+                {
+                    "approval_id": approval_id,
+                    "approver": approver,
+                    "key_id": key_id,
+                    "on_behalf_of": on_behalf_of,
+                    "justification": justification,
+                }
             ),
         )
         row = db.execute("SELECT * FROM approvals WHERE id = ?", (approval_id,)).fetchone()

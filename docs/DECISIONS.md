@@ -83,3 +83,15 @@ Exactly `round(rate x runs)` changes per tier receive a validation defect and, i
 
 ## D-026 The benchmark runs from a pinned worktree (Phase 4)
 The long run was executed from a separate `git worktree` at the Phase 4 commit, because the validation checks execute this repository's own test suite: running from the working tree while later phases were being written would have changed the code under measurement. The commit is recorded in `manifest.json`.
+
+## D-027 API keys rather than JWT (Phase 5)
+The callers are machines (Jenkins, scripts, the harness) plus a dashboard user who pastes a key. API keys fit that: no identity provider or token-refresh flow is needed, revocation is immediate (one row), and the key id gives a stable principal for the audit trail. JWT would add signing-key management and leaves revocation needing a deny list. Keys are `bits_<key_id>_<secret>` with 192 bits of randomness; the database stores `key_id`, a per-key 128-bit salt and `sha256(salt + secret)`, compared with `hmac.compare_digest`. Because the secrets are random and long, a fast hash is acceptable for this prototype; production should use argon2id or bcrypt and keep keys in a secrets manager.
+
+## D-028 Approver identity and `on_behalf_of` (Phase 5)
+With authentication on, the approver stored on an approval is always the authenticated key's name, and `key_id` is stored alongside. A different name in the body is not discarded silently but kept in `on_behalf_of`, for service principals that relay a human decision (Jenkins records its `submitterParameter` user there). The gate only looks at the decision, so `on_behalf_of` cannot be used to impersonate an approver.
+
+## D-029 Development profile and public endpoints (Phase 5)
+`AUTH_ENABLED` defaults to true in the code. `false` is the explicit development profile (`make run-api-dev`, the test suite): requests act as `dev-unauthenticated` with admin rights, and approvals then need a body `approver` as in v1.1. Public endpoints: `/`, `/api/health`, and FastAPI's `/docs` and `/openapi.json` (documentation only; no data).
+
+## D-030 Audit actor through a context variable (Phase 5)
+The auth dependency is `async`, so the `ContextVar` it sets is copied into the threadpool that runs the synchronous route, and `audit_event()` reads the actor from it without every repository function gaining an `actor` parameter. Writes outside a request (key management) pass the actor explicitly.

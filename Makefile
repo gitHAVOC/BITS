@@ -8,14 +8,15 @@ include .env
 export
 endif
 
-.PHONY: help install test lint format run-api run-sample run-flow benchmark benchmark-quick clean
+.PHONY: help install test lint format run-api run-api-dev run-sample run-flow benchmark benchmark-quick clean
 
 help:
 	@echo "install     create $(VENV) and install runtime + dev dependencies"
 	@echo "test        run the full pytest suite"
 	@echo "lint        ruff check + ruff format --check"
 	@echo "format      apply ruff formatting and safe fixes"
-	@echo "run-api     start the framework API on :8000"
+	@echo "run-api     start the framework API on :8000 (API keys required)"
+	@echo "run-api-dev start it in the development profile (AUTH_ENABLED=false)"
 	@echo "run-sample  start the sample application on :9000"
 	@echo "run-flow    register a sample change, validate, deploy and roll back (services must run)"
 	@echo "benchmark   Experiments A, B, C: 30 changes per tier, seed 42 (about an hour)"
@@ -42,6 +43,9 @@ format: $(PY)
 
 run-api: $(PY)
 	$(PY) -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+
+run-api-dev: $(PY)
+	AUTH_ENABLED=false $(PY) -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 
 run-sample: $(PY)
 	$(PY) -m uvicorn sample_app.main:app --host 127.0.0.1 --port 9000

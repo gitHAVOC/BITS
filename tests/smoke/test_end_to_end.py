@@ -241,3 +241,90 @@ def test_each_fault_mode_triggers_rollback_and_is_recorded(
         assert (run["rollback_status"], run["duration_ms"]) == ("SUCCESS", 1234)
     finally:
         gen.close()
+
+
+def test_scripts_authenticate_against_secured_framework(tmp_path: Path) -> None:
+    from app import auth
+    from app.db import initialize_db
+
+    initialize_db()  # DB_PATH points at this test's database
+    submitter = auth.create_key("jenkins", "submitter", actor="smoke")
+    approver = auth.create_key("jenkins-approvals", "approver", actor="smoke")
+    gen = start_service("app.main", {"DB_PATH": os.environ["DB_PATH"], "AUTH_ENABLED": "true"})
+    framework = next(gen)
+    try:
+        assert httpx.get(framework + "/api/health").status_code == 200
+        assert httpx.post(framework + "/api/changes", json={}).status_code == 401
+        cid = httpx.post(
+            framework + "/api/changes",
+            headers={"X-API-Key": submitter},
+            json={
+                "title": "Secure smoke",
+                "description": "auth end to end",
+                "impact": 95,
+                "complexity": 90,
+                "criticality": 95,
+                "history": 90,
+            },
+        ).json()["change_id"]
+
+        def script(key: str, *args: str) -> subprocess.CompletedProcess:
+            return subprocess.run(
+                [sys.executable, *args],
+                cwd=str(REPO),
+                text=True,
+                capture_output=True,
+                env={**os.environ, "FRAMEWORK_API_KEY": key},
+                timeout=60,
+            )
+
+        planned = script(
+            submitter,
+            "scripts/validate.py",
+            "--change-id",
+            str(cid),
+            "--dry-run",
+            "--api-url",
+            framework,
+        )
+        assert planned.returncode == 0, planned.stderr
+        denied = script(
+            "bits_bad_key",
+            "scripts/fwctl.py",
+            "--api-url",
+            framework,
+            "gate",
+            "--change-id",
+            str(cid),
+        )
+        assert denied.returncode == 2 and "HTTP 401" in denied.stderr
+        approved = subprocess.run(
+            [
+                sys.executable,
+                "scripts/fwctl.py",
+                "--api-url",
+                framework,
+                "approve",
+                "--change-id",
+                str(cid),
+                "--decision",
+                "APPROVED",
+            ],
+            cwd=str(REPO),
+            text=True,
+            capture_output=True,
+            timeout=60,
+            env={
+                **os.environ,
+                "FRAMEWORK_API_KEY": approver,
+                "APPROVAL_APPROVER": "alice",
+                "APPROVAL_JUSTIFICATION": "CAB ok",
+            },
+        )
+        assert approved.returncode == 0, approved.stderr
+        latest = httpx.get(
+            f"{framework}/api/changes/{cid}/approvals", headers={"X-API-Key": submitter}
+        ).json()[0]
+        assert (latest["approver"], latest["on_behalf_of"]) == ("jenkins-approvals", "alice")
+    finally:
+        gen.close()

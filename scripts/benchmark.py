@@ -218,6 +218,7 @@ def run_one(
     runner: validate_mod.Runner,
     python: Optional[str],
     quiet: Callable[[str], None],
+    approver_api: Optional[ApiClient] = None,
 ) -> RunRecord:
     impact, complexity, criticality, history = spec.factors
     change = api.post(
@@ -249,7 +250,7 @@ def run_one(
 
     if report.failed_check is None:
         if "manual_approval" in report.planned:
-            api.post(
+            (approver_api or api).post(
                 f"/api/changes/{cid}/approvals",
                 {
                     "approver": APPROVER,
@@ -312,6 +313,7 @@ def run_experiments(
     runner: validate_mod.Runner = validate_mod.run_command,
     python: Optional[str] = None,
     log: Callable[[str], None] = print,
+    approver_api: Optional[ApiClient] = None,
 ) -> List[ChangeSpec]:
     workload = generate_workload(cfg.runs, cfg.seed, cfg.defect_rate, cfg.fault_rate)
     target.reset()
@@ -321,7 +323,9 @@ def run_experiments(
     # machine load over the run affects the three experiments equally.
     for spec in workload:
         for experiment in cfg.experiments:
-            rec = run_one(experiment, spec, api, target, cfg, runner, python, lambda _: None)
+            rec = run_one(
+                experiment, spec, api, target, cfg, runner, python, lambda _: None, approver_api
+            )
             done += 1
             log(
                 f"[{done}/{total}] {experiment} #{spec.index:>3} {spec.tier:<6} "
@@ -850,22 +854,35 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     started_at, t0 = _now(), time.time()
     commit, dirty = _git_commit()
 
+    from app import auth
+    from app.db import initialize_db
     from scripts._services import ManagedService
 
-    with (
-        ManagedService(
-            "app.main", {"DB_PATH": str(state / "framework.db")}, str(state / "framework.log")
-        ) as api_url,
-        ManagedService(
-            "sample_app.main",
-            {
-                "VERSION_FILE": os.environ["VERSION_FILE"],
-                "FAULT_SLOW_SECONDS": str(args.slow_seconds),
-            },
-            str(state / "sample_app.log"),
-        ) as sample_url,
-    ):
-        api = ApiClient(api_url, timeout=30)
+    # The harness's own framework runs with authentication on: one submitter key for the
+    # pipeline steps and one approver key for benchmark-bot (approver identity = key).
+    os.environ["DB_PATH"] = str(state / "framework.db")
+    initialize_db()
+    submitter_key = auth.create_key("benchmark-runner", "submitter", actor="benchmark")
+    approver_key = auth.create_key(APPROVER, "approver", actor="benchmark")
+    framework_env = {
+        "DB_PATH": str(state / "framework.db"),
+        "AUTH_ENABLED": "true",
+        "RATE_LIMIT_PER_MINUTE": "100000",
+    }
+    sample_env = {
+        "VERSION_FILE": os.environ["VERSION_FILE"],
+        "FAULT_SLOW_SECONDS": str(args.slow_seconds),
+    }
+    # ExitStack rather than a parenthesised multi-item `with`, which needs Python 3.10.
+    with contextlib.ExitStack() as stack:
+        api_url = stack.enter_context(
+            ManagedService("app.main", framework_env, str(state / "framework.log"))
+        )
+        sample_url = stack.enter_context(
+            ManagedService("sample_app.main", sample_env, str(state / "sample_app.log"))
+        )
+        api = ApiClient(api_url, new_http(submitter_key), timeout=30)
+        approver_api = ApiClient(api_url, new_http(approver_key), timeout=30)
         target = LiveTarget(
             sample_url,
             deploy_mod.VerifyConfig(
@@ -878,7 +895,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             f"experiments; framework {api_url}, target {sample_url}; output {out_dir}"
         )
         try:
-            workload = run_experiments(cfg, api, target)
+            workload = run_experiments(cfg, api, target, approver_api=approver_api)
             rows = fetch_rows(api, cfg.run_label, workload)
         except ScriptError as exc:
             print(f"error: {exc}", file=sys.stderr)
