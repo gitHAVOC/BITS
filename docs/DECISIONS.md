@@ -65,3 +65,21 @@ Experiment A runs all six checks for every change. Validation rows posted with `
 
 ## D-020 `deploy.py --skip-verify` (Phase 3)
 Experiments A and B "deploy without post-deployment verification or rollback". `--skip-verify` does exactly that (and logs `UNVERIFIED` in the version history). It exists for the baseline; Jenkins never uses it.
+
+## D-021 `summary.csv` holds only deterministic metrics (Phase 4)
+The prompt asks that `make benchmark` reproduce the same `summary.csv` for the same seed, and also lists average validation time among its metrics. Wall-clock times cannot be bit-for-bit reproducible. So `summary.csv` holds every outcome metric (checks executed, failures detected, deployment success, verification failures, rollbacks, end state, defect detection), which *is* identical for a given seed (asserted by `test_outputs_schema_and_determinism`), and the timing statistics live in `timing.csv` and `comparison.csv`. `report.md` shows both.
+
+## D-022 Two deployment success rates (Phase 4)
+Part E defines Deployment Success Rate as successful deployments / attempts. "Successful" is measured by an **independent oracle**: after the pipeline finishes, the harness probes `/health` once and the deployment counts only if the target is UP and serving the new version. Without verification (A, B) the pipeline itself *believes* every deployment succeeded, so `summary.csv` also reports `pipeline_reported_success_rate_pct` and `silent_bad_deployments` (reported success, actually unhealthy). This keeps the comparison honest: rollback does not make a bad release succeed, it prevents a broken end state.
+
+## D-023 Experiments are interleaved per change (Phase 4)
+For each change the harness runs A, then B, then C before moving to the next change, resetting the target in between. Machine-load drift during a long run therefore affects the three experiments equally, which matters because the comparison is paired by change.
+
+## D-024 Defect and fault model (Phase 4)
+Exactly `round(rate x runs)` changes per tier receive a validation defect and, independently, a deployment fault (separate seeded streams). The check that would catch a defect is drawn with fixed weights (unit 0.35, integration 0.25, dependency 0.15, smoke 0.15, configuration 0.10). Faults are drawn uniformly from the four sample-app modes. These are assumptions of a synthetic workload and are listed as threats to validity in `docs/EVALUATION.md`.
+
+## D-025 The evidence run is committed (Phase 4)
+`results/` is git-ignored for ad-hoc runs. The run that `docs/EVALUATION.md` quotes is force-added (CSV, PNG, `report.md`, `manifest.json`; not its `state/` database or logs), so every number in the evaluation traces to a committed file with its seed and command.
+
+## D-026 The benchmark runs from a pinned worktree (Phase 4)
+The long run was executed from a separate `git worktree` at the Phase 4 commit, because the validation checks execute this repository's own test suite: running from the working tree while later phases were being written would have changed the code under measurement. The commit is recorded in `manifest.json`.
