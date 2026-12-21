@@ -13,7 +13,7 @@ the pipeline.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt -r requirements-dev.txt  # or: make install
-pytest                                                   # expected: 173 passed
+pytest                                                   # expected: 199 passed
 ```
 
 Python 3.9 to 3.12 are supported (see `docs/DECISIONS.md` D-001).
@@ -98,6 +98,18 @@ point), so 40.00 and 70.00 are classified exactly (`app/risk.py`, constants `WEI
 | expanded_smoke_tests | `pytest -m smoke` (`tests/smoke/`: real services on ephemeral ports) |
 | manual_approval | recorded as SKIPPED by the runner; enforced by the pipeline approval gate |
 
+## Instrumentation and fault injection
+
+- Every validation row stores `duration_ms`, `mode` (`risk-based` or `conventional`) and the
+  runner's `run_id`. `python scripts/validate.py --change-id 1 --mode conventional` runs all
+  six checks (Experiment A baseline).
+- Test-only defect injection: `INJECT_FAILURE=integration_tests python scripts/validate.py ...`
+  makes that check fail after running; evidence is marked `[TEST-ONLY INJECTED FAILURE]`.
+- Sample-app faults: `FAULT_MODE=bad-health|bad-version|slow|crash`, or deploy a version named
+  `v2-fault-crash` (any mode). `FAULT_SLOW_SECONDS` sets the `slow` delay (default 6 s).
+- Reports: `GET /api/reports/summary` (with per-tier validation averages),
+  `GET /api/reports/experiments?run_label=...`, raw rows at `GET /api/experiment-runs`.
+
 ## Script exit codes
 
 | Script | Codes |
@@ -122,6 +134,8 @@ point), so 40.00 and 70.00 are classified exactly (`app/risk.py`, constants `WEI
 | `VERIFY_RETRIES` / `VERIFY_BACKOFF` / `VERIFY_TIMEOUT` | `3` / `0.5` / `5` | `deploy.py` |
 | `VALIDATION_PYTHON` | project venv | `validate.py` |
 | `VALIDATION_TIMEOUT` | `900` | `validate.py` |
+| `INJECT_FAILURE` | unset | `validate.py` (test-only) |
+| `FAULT_MODE` / `FAULT_SLOW_SECONDS` | unset / `6` | sample app |
 
 See `.env.example`.
 

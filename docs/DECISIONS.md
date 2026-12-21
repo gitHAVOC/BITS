@@ -47,3 +47,21 @@ To keep the Part C run guide working (`deploy.py deploy --version v2 --url ...`)
 
 ## D-014 Jenkins free text through environment variables (Phase 2)
 The approval justification is typed by a human, so it is passed to `fwctl.py approve` via `withEnv` (`APPROVAL_APPROVER`, `APPROVAL_JUSTIFICATION`) and never interpolated into a shell command.
+
+## D-015 Fault injection by special version name (Phase 3)
+Besides `FAULT_MODE`, a deployed version ending in `-fault-<mode>` (e.g. `v2-fault-crash`) activates that fault. This lets the harness "release" a faulty build and roll it back without restarting the sample app, which is how real bad releases behave. Unknown mode names are ignored, so the default behaviour cannot change by accident.
+
+## D-016 Injected validation failures run the check first (Phase 3)
+`INJECT_FAILURE` / `--inject-failure` (test-only) still executes the named check, then marks it FAILED with evidence starting `[TEST-ONLY INJECTED FAILURE]`. Running it keeps the measured validation time realistic. A defect injected into a check the plan does not include is, correctly, *not* detected: that is the ground truth the detection-rate metric needs.
+
+## D-017 Validation-time averages group by runner invocation (Phase 3)
+`validate.py` stamps every row of one invocation with the same `run_id` and `mode`. `/api/reports/summary` averages the per-run sums of `duration_ms` and executed (non-SKIPPED) checks, grouped by the change's *current* tier. Rows without a `run_id` (manual API posts, v1.1 data) are excluded.
+
+## D-018 Extra experiment_runs columns (Phase 3)
+Beyond the fields the prompt lists, `experiment_runs` stores `injected_defect`, `defect_detected`, `injected_fault`, `service_healthy_after` and `deploy_ms`. They carry the ground truth needed for the detection-rate and stability metrics, so the report never has to infer them.
+
+## D-019 Conventional mode may record checks outside the policy (Phase 3)
+Experiment A runs all six checks for every change. Validation rows posted with `mode: "conventional"` may therefore name checks outside the change's tier; all other rows are still restricted (D-008). The gate only reads the checks the policy requires, so extra conventional results cannot open or close it.
+
+## D-020 `deploy.py --skip-verify` (Phase 3)
+Experiments A and B "deploy without post-deployment verification or rollback". `--skip-verify` does exactly that (and logs `UNVERIFIED` in the version history). It exists for the baseline; Jenkins never uses it.
