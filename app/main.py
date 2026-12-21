@@ -65,7 +65,8 @@ DASHBOARD_DIR = Path(__file__).resolve().parent / "static" / "dashboard"
 CONSOLE_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 
 # Optional CORS for a separately hosted console (the Vite dev server uses a proxy instead).
-_cors = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
+# Browsers send the origin without a trailing slash; accept "https://x.io/" as "https://x.io".
+_cors = [o.strip().rstrip("/") for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
 if _cors:
     app.add_middleware(
         CORSMiddleware,

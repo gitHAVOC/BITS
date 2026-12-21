@@ -484,3 +484,24 @@ def test_cors_and_private_network_preflight_for_hosted_console(tmp_path: Path) -
         assert other.headers.get("access-control-allow-origin") != "https://evil.example"
     finally:
         gen.close()
+
+
+def test_cors_origin_with_trailing_slash_still_matches(tmp_path: Path) -> None:
+    """CORS_ORIGINS=https://githavoc.github.io/ (with a slash) must allow the real origin."""
+    gen = start_service(
+        "app.main",
+        {"DB_PATH": os.environ["DB_PATH"], "CORS_ORIGINS": "https://githavoc.github.io/"},
+    )
+    api = next(gen)
+    try:
+        res = httpx.options(
+            api + "/api/config",
+            headers={
+                "Origin": "https://githavoc.github.io",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        assert res.status_code == 200
+        assert res.headers["access-control-allow-origin"] == "https://githavoc.github.io"
+    finally:
+        gen.close()
