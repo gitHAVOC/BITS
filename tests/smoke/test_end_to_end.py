@@ -135,3 +135,42 @@ def test_deploy_to_dead_target_rolls_back_cleanly(tmp_path: Path) -> None:
     )
     assert result.returncode == 2
     assert "Traceback" not in result.stdout + result.stderr
+
+
+def test_gate_blocks_then_allows_real_deploy(framework: str, sample_app: str) -> None:
+    created = httpx.post(
+        framework + "/api/changes",
+        json={
+            "title": "Gate smoke",
+            "description": "gate end to end",
+            "impact": 95,
+            "complexity": 90,
+            "criticality": 95,
+            "history": 90,
+        },
+    ).json()
+    cid = str(created["change_id"])
+    env_args = ("--api-url", framework, "--url", sample_app, "--version", "v3")
+    refused = run_script("scripts/deploy.py", "deploy", "--change-id", cid, *env_args)
+    assert refused.returncode == 3, refused.stdout + refused.stderr
+    assert "gate closed" in refused.stdout
+    assert httpx.get(sample_app + "/health").json()["version"] == "v1"
+
+    for check in (
+        "unit_tests",
+        "configuration_validation",
+        "dependency_validation",
+        "integration_tests",
+        "expanded_smoke_tests",
+    ):
+        httpx.post(
+            f"{framework}/api/changes/{cid}/validation-runs",
+            json={"check_name": check, "status": "PASSED"},
+        )
+    httpx.post(
+        f"{framework}/api/changes/{cid}/approvals",
+        json={"approver": "smoke", "decision": "APPROVED", "justification": "ok"},
+    )
+    allowed = run_script("scripts/deploy.py", "deploy", "--change-id", cid, *env_args)
+    assert allowed.returncode == 0, allowed.stdout + allowed.stderr
+    assert httpx.get(sample_app + "/health").json()["version"] == "v3"

@@ -13,7 +13,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from scripts._common import REPO_ROOT, ApiClient, ScriptError, framework_url  # noqa: E402
+from scripts._common import REPO_ROOT, ApiClient, ScriptError, framework_url
 
 SAMPLES = [
     ("Update application header", "Minor UI modification", (20, 20, 20, 20)),

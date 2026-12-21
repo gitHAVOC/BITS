@@ -3,13 +3,20 @@
 Exit codes (deploy):   0 deployed and verified
                        1 verification failed, rollback succeeded (previous version verified)
                        2 verification failed and rollback also failed
+                       3 refused: the deployment gate is closed (see --change-id)
 Exit codes (rollback): 0 previous version restored and verified, 2 rollback failed
 Exit codes (verify):   0 target reports UP and the expected version, 1 it does not
+
+With ``--change-id`` the deploy first asks the framework's gate. If the gate is closed the
+deploy is refused (exit 3) unless ``--force --reason "..."`` is given, which records a loud
+GATE_OVERRIDDEN audit event before deploying. The gate fails closed: if the API cannot be
+reached, the deploy is refused.
 """
 
 from __future__ import annotations
 
 import argparse
+import getpass
 import os
 import sys
 import time
@@ -21,9 +28,9 @@ from typing import Any, Callable, List, Optional, Sequence, Tuple
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from scripts._common import new_http
+from scripts._common import ApiClient, ScriptError, framework_url, new_http
 
-EXIT_OK, EXIT_ROLLED_BACK, EXIT_ROLLBACK_FAILED = 0, 1, 2
+EXIT_OK, EXIT_ROLLED_BACK, EXIT_ROLLBACK_FAILED, EXIT_GATE_DENIED = 0, 1, 2, 3
 DEFAULT_VERSION = "v1"
 HISTORY_LIMIT_DEFAULT = 100
 
@@ -171,6 +178,34 @@ def deploy(
     return EXIT_ROLLBACK_FAILED
 
 
+def check_gate(
+    change_id: int, api: ApiClient, force: bool = False, reason: Optional[str] = None
+) -> Optional[int]:
+    """Return None if deployment may proceed, else the exit code to stop with."""
+    try:
+        gate = api.get(f"/api/changes/{change_id}/gate")
+    except ScriptError as exc:
+        print(f"Deployment refused: cannot evaluate gate for change {change_id}: {exc}")
+        return EXIT_GATE_DENIED
+    if gate["allowed"]:
+        print(f"Gate open for change {change_id} ({gate['risk_level']})")
+        return None
+    reasons = "; ".join(gate["reasons"])
+    if not force:
+        print(f"Deployment refused: gate closed for change {change_id}: {reasons}")
+        return EXIT_GATE_DENIED
+    actor = os.environ.get("DEPLOY_ACTOR") or getpass.getuser()
+    try:
+        api.post(f"/api/changes/{change_id}/gate-overrides", {"actor": actor, "reason": reason})
+    except ScriptError as exc:
+        print(f"Deployment refused: override could not be recorded: {exc}")
+        return EXIT_GATE_DENIED
+    print(
+        f"WARNING: GATE OVERRIDDEN by {actor} for change {change_id} ({reasons}). Reason: {reason}"
+    )
+    return None
+
+
 def parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Deployment & Rollback Controller")
     parser.add_argument("action", choices=["deploy", "rollback", "verify"])
@@ -180,13 +215,26 @@ def parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
         help="version to deploy (default v2) or verify (default: current)",
     )
     parser.add_argument("--url", default=os.environ.get("SAMPLE_APP_URL", "http://127.0.0.1:9000"))
+    parser.add_argument("--change-id", type=int, help="check this change's deployment gate first")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="deploy even if the gate is closed (requires --reason; audited)",
+    )
+    parser.add_argument("--reason", help="justification for --force")
+    parser.add_argument("--api-url", help="framework base URL (overrides FRAMEWORK_URL)")
     parser.add_argument("--retries", type=int, help="verification retries (VERIFY_RETRIES)")
     parser.add_argument("--backoff", type=float, help="first retry delay, s (VERIFY_BACKOFF)")
     parser.add_argument("--timeout", type=float, help="per-request timeout, s (VERIFY_TIMEOUT)")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.force and not (args.reason or "").strip():
+        parser.error("--force requires --reason")
+    if args.force and args.change_id is None:
+        parser.error("--force only makes sense with --change-id")
+    return args
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]] = None, http: Any = None) -> int:
     args = parse_args(argv)
     cfg = VerifyConfig.from_env()
     if args.retries is not None:
@@ -196,6 +244,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.timeout is not None:
         cfg.timeout = args.timeout
     if args.action == "deploy":
+        if args.change_id is not None:
+            api = ApiClient(framework_url(args.api_url), http)
+            stop = check_gate(args.change_id, api, args.force, args.reason)
+            if stop is not None:
+                return stop
+        else:
+            print("Note: no --change-id given, deployment gate not checked")
         return deploy(args.version or "v2", args.url, cfg)
     if args.action == "verify":
         expected = args.version or read_file(version_file(), DEFAULT_VERSION) or DEFAULT_VERSION
