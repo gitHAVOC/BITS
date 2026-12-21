@@ -1,2 +1,4 @@
 # Development and CI tooling (not needed to run the framework).
 ruff>=0.6,<1.0
+# Charts for the benchmark harness (scripts/charts.py); the framework never imports it.
+matplotlib>=3.7,<4

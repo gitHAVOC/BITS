@@ -8,7 +8,7 @@ include .env
 export
 endif
 
-.PHONY: help install test lint format run-api run-sample run-flow clean
+.PHONY: help install test lint format run-api run-sample run-flow benchmark benchmark-quick clean
 
 help:
 	@echo "install     create $(VENV) and install runtime + dev dependencies"
@@ -18,6 +18,9 @@ help:
 	@echo "run-api     start the framework API on :8000"
 	@echo "run-sample  start the sample application on :9000"
 	@echo "run-flow    register a sample change, validate, deploy and roll back (services must run)"
+	@echo "benchmark   Experiments A, B, C: 30 changes per tier, seed 42 (about an hour)"
+	@echo "            override with BENCH_ARGS='--runs 10 --seed 7'"
+	@echo "benchmark-quick  2 changes per tier (CI smoke, about 3 minutes)"
 
 $(PY):
 	$(PYTHON) -m venv $(VENV)
@@ -45,6 +48,14 @@ run-sample: $(PY)
 
 run-flow: $(PY)
 	$(PY) scripts/demo_flow.py
+
+BENCH_ARGS ?= --runs 30 --seed 42
+
+benchmark: $(PY)
+	$(PY) scripts/benchmark.py $(BENCH_ARGS)
+
+benchmark-quick: $(PY)
+	$(PY) scripts/benchmark.py --quick
 
 clean:
 	rm -rf .pytest_cache .ruff_cache .mypy_cache htmlcov .coverage
