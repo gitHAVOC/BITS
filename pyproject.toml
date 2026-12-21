@@ -1,0 +1,26 @@
+[project]
+name = "risk-based-change-validation"
+version = "1.2.0"
+description = "Risk-Based Automated Framework for Software Change Validation and Deployment Verification"
+requires-python = ">=3.9"
+
+[tool.ruff]
+target-version = "py39"
+line-length = 100
+extend-exclude = ["data", "results", "artifacts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "RUF"]
+ignore = [
+    "UP006",  # keep typing.List/Dict: Pydantic and FastAPI evaluate annotations on Python 3.9
+    "UP007",  # keep Optional[X]: X | None fails at runtime in Pydantic models on Python 3.9
+    "UP035",
+    "UP045",
+    "RUF012",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["B011"]
+
+[tool.ruff.format]
+quote-style = "double"

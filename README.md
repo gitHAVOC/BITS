@@ -1,0 +1,133 @@
+# Risk-Based Change Validation Framework
+
+BITS Pilani M.Tech (Software Systems) dissertation project: *Design and Development of a
+Risk-Based Automated Framework for Software Change Validation and Deployment Verification*.
+
+A FastAPI + SQLite service registers software changes, scores their risk with a weighted
+formula, maps the tier to a validation policy, runs only the checks that tier requires,
+verifies deployments over HTTP and rolls back automatically on failure. Jenkins orchestrates
+the pipeline.
+
+## Quick start
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt -r requirements-dev.txt  # or: make install
+pytest                                                   # expected: 138 passed
+```
+
+Python 3.9 to 3.12 are supported (see `docs/DECISIONS.md` D-001).
+
+## Run guide
+
+Run both services from the repository root so they share `data/`.
+
+```bash
+# Terminal 1: framework API (Swagger UI at http://127.0.0.1:8000/docs)
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload        # or: make run-api
+
+# Terminal 2: sample application (http://127.0.0.1:9000/health)
+uvicorn sample_app.main:app --host 127.0.0.1 --port 9000          # or: make run-sample
+```
+
+Register sample changes (expected scores are the true formula values):
+
+```bash
+# LOW: expected score 20.0
+curl -X POST http://127.0.0.1:8000/api/changes -H "Content-Type: application/json" \
+  -d '{"title":"Update application header","description":"Minor UI modification","impact":20,"complexity":20,"criticality":20,"history":20}'
+
+# MEDIUM: expected score 52.0  (60*.35 + 50*.25 + 50*.25 + 40*.15)
+curl -X POST http://127.0.0.1:8000/api/changes -H "Content-Type: application/json" \
+  -d '{"title":"Modify payment validation","description":"Update payment processing validation","impact":60,"complexity":50,"criticality":50,"history":40}'
+
+# HIGH: expected score 93.0  (95*.35 + 90*.25 + 95*.25 + 90*.15)
+curl -X POST http://127.0.0.1:8000/api/changes -H "Content-Type: application/json" \
+  -d '{"title":"Modify booking service","description":"Major change to critical booking functionality","impact":95,"complexity":90,"criticality":95,"history":90}'
+```
+
+Validate, deploy, roll back:
+
+```bash
+python scripts/validate.py --change-id 1             # runs only the LOW-tier checks
+python scripts/validate.py --change-id 3 --dry-run   # print the plan, run nothing
+python scripts/deploy.py deploy --version v2 --url http://127.0.0.1:9000
+python scripts/deploy.py verify --url http://127.0.0.1:9000
+python scripts/deploy.py rollback --url http://127.0.0.1:9000
+make run-flow                                        # all of the above in one go
+```
+
+## Risk model
+
+`score = impact*0.35 + complexity*0.25 + criticality*0.25 + history*0.15`, each factor an
+integer 0 to 100. Tiers: `>= 70` HIGH, `>= 40` MEDIUM, otherwise LOW. Classification uses the
+exact integer total `impact*35 + complexity*25 + criticality*25 + history*15` (hundredths of a
+point), so 40.00 and 70.00 are classified exactly (`app/risk.py`, constants `WEIGHTS` and
+`THRESHOLDS`).
+
+| Tier | Required checks |
+|---|---|
+| LOW | unit_tests, configuration_validation |
+| MEDIUM | LOW + dependency_validation, integration_tests |
+| HIGH | MEDIUM + expanded_smoke_tests, manual_approval |
+
+## Validation checks
+
+| Check | Command (run in the project venv) |
+|---|---|
+| unit_tests | `pytest -m unit` (`tests/unit/`) |
+| configuration_validation | `python -m compileall app sample_app scripts tests` |
+| dependency_validation | `pip check` |
+| integration_tests | `pytest -m integration` (`tests/integration/`) |
+| expanded_smoke_tests | `pytest -m smoke` (`tests/smoke/`: real services on ephemeral ports) |
+| manual_approval | recorded as SKIPPED by the runner; enforced by the pipeline approval gate |
+
+## Script exit codes
+
+| Script | Codes |
+|---|---|
+| `validate.py` | 0 all passed, 1 a check failed (later checks recorded SKIPPED), 2 usage or API error |
+| `deploy.py deploy` | 0 deployed and verified, 1 verification failed and rollback succeeded, 2 rollback also failed |
+| `deploy.py rollback` | 0 restored and verified, 2 failed |
+| `deploy.py verify` | 0 healthy with the expected version, 1 not |
+
+## Environment variables
+
+| Variable | Default | Used by |
+|---|---|---|
+| `DB_PATH` | `data/framework.db` | API |
+| `FRAMEWORK_URL` | `http://127.0.0.1:8000` | scripts |
+| `SAMPLE_APP_URL` | `http://127.0.0.1:9000` | `deploy.py`, `demo_flow.py` |
+| `VERSION_FILE` | `data/current_version.txt` | sample app, `deploy.py` |
+| `BACKUP_FILE` | `data/previous_version.txt` | `deploy.py` |
+| `VERSION_HISTORY_FILE` | `data/version_history.txt` | `deploy.py` |
+| `VERSION_HISTORY_LIMIT` | `100` | `deploy.py` |
+| `VERIFY_RETRIES` / `VERIFY_BACKOFF` / `VERIFY_TIMEOUT` | `3` / `0.5` / `5` | `deploy.py` |
+| `VALIDATION_PYTHON` | project venv | `validate.py` |
+| `VALIDATION_TIMEOUT` | `900` | `validate.py` |
+
+See `.env.example`.
+
+## Development
+
+```bash
+make lint      # ruff check + format check
+make format    # apply formatting
+make test
+```
+
+## Troubleshooting
+
+- **`NotOpenSSLWarning` from urllib3** on macOS system Python: harmless (LibreSSL); the
+  scripts suppress it.
+- **Port already in use**: stop the other uvicorn process or pick another port and pass
+  `--api-url` / `--url`.
+- **`deploy.py` reports a version mismatch**: the sample app and `deploy.py` must use the same
+  `VERSION_FILE`; start both from the repository root.
+- **Validation `dependency_validation` fails on unrelated packages**: the runner uses the
+  project venv; set `VALIDATION_PYTHON` if your venv lives elsewhere.
+
+## Documentation
+
+`docs/AUDIT.md` (baseline audit), `docs/DECISIONS.md` (design decisions), `docs/prs/`
+(per-phase change descriptions).

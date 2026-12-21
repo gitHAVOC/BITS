@@ -1,7 +1,29 @@
+# Virtual environments
 venv/
+.venv/
+
+# Python
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Local configuration
 .env
+
+# Runtime data (SQLite database, journals, version files)
 data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
 data/*.txt
+data/*.tmp
+
+# Generated outputs
+results/*
+!results/.gitkeep
+artifacts/current
