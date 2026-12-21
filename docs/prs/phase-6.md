@@ -9,9 +9,9 @@
 - API (additive): `GET /api/changes?risk_level=&page=&page_size=&sort=&order=` (paging opt-in, D-031), `GET /api/changes/{id}/breakdown`, `rollback_results` in `/api/reports/summary`, `dashboard` link in `GET /`.
 
 ## How it was tested
-- `pytest`: **276 passed** (Phase 5: 259). New: list unchanged without params, filter keeps list shape, envelope and paging, filter + sort, parameter validation (page 0, page_size 101, unknown tier, sort injection attempt, bad order), breakdown values and 404, rollback counts, root link; smoke: dashboard served over real HTTP with `<main id="app">` and its assets, and with auth on the page is public while data returns 401.
+- `pytest`: **273 passed** (Phase 5: 259). New: list unchanged without params, filter keeps list shape, envelope and paging, filter + sort, parameter validation (page 0, page_size 101, unknown tier, sort injection attempt, bad order), breakdown values and 404, rollback counts, root link; smoke: dashboard served over real HTTP with `<main id="app">` and its assets, and with auth on the page is public while data returns 401.
 - Manual check in a browser against a seeded database with auth on: key prompt, queue, a change with a failed check (gate closed with reasons), overview; dark and light; 375 px width. Found and fixed: the `hidden` key form stayed visible (CSS `display` overrode `[hidden]`), chart text too small when the SVG scaled down, a clipped experiment label, and the Gate column pushed off-screen on phones.
 
-Tests: before 259, after 276.
+Tests: before 259, after 273.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

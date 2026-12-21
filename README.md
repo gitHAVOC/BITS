@@ -13,7 +13,7 @@ the pipeline.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt -r requirements-dev.txt  # or: make install
-pytest                                                   # expected: 276 passed
+pytest                                                   # expected: 273 passed
 ```
 
 Python 3.9 to 3.12 are supported (see `docs/DECISIONS.md` D-001).
