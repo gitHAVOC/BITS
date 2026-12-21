@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { errorText } from "../api";
-import { useApp } from "../context";
+import { DEFAULT_API_BASE, useApp } from "../context";
 import { Card, ErrorNote, Status } from "../components/ui";
 
 export function ConnectionPage() {
@@ -43,6 +43,15 @@ export function ConnectionPage() {
                    onChange={(e) => setBaseDraft(e.target.value)} />
             <button type="submit">Connect</button>
           </form>
+          {DEFAULT_API_BASE && apiBase !== DEFAULT_API_BASE && (
+            <p>
+              <button type="button" className="primary"
+                      onClick={() => { setBaseDraft(DEFAULT_API_BASE); setApiBase(DEFAULT_API_BASE); }}>
+                Use the hosted demo API
+              </button>{" "}
+              <span className="small muted">{DEFAULT_API_BASE}</span>
+            </p>
+          )}
           <p className="muted small">Backend URL: {apiBase || "same origin"}. Leave empty when the backend
             serves this page (<code>/console</code>).</p>
           {configError && !localBackend && crossOrigin && (

@@ -27,7 +27,10 @@ interface AppState {
   setApiBase: (value: string) => void;
 }
 
-const BASE_STORAGE_KEY = "bits.apiBase";
+// v2: addresses saved by earlier builds (which defaulted to 127.0.0.1) are ignored, so they
+// cannot hide the hosted API this build defaults to.
+const BASE_STORAGE_KEY = "bits.apiBase.v2";
+export const DEFAULT_API_BASE = (import.meta.env.VITE_API_BASE ?? "").replace(/\/+$/, "");
 
 /** Same origin when served by the backend (/console); otherwise the build default
  *  (VITE_API_BASE, e.g. http://127.0.0.1:8000 on GitHub Pages) or the user's choice. */
@@ -38,7 +41,7 @@ function initialApiBase(): string {
   } catch {
     /* ignore */
   }
-  return (import.meta.env.VITE_API_BASE ?? "").replace(/\/+$/, "");
+  return DEFAULT_API_BASE;
 }
 
 const AppContext = createContext<AppState | null>(null);
@@ -57,7 +60,9 @@ export function AppProvider({ children, fetcher }: { children: ReactNode; fetche
     const clean = value.trim().replace(/\/+$/, "");
     setApiBaseState(clean);
     try {
-      window.localStorage.setItem(BASE_STORAGE_KEY, clean); // a URL, never a key
+      // Remember only a deliberate choice (a URL, never a key); the default is not stored.
+      if (clean === DEFAULT_API_BASE) window.localStorage.removeItem(BASE_STORAGE_KEY);
+      else window.localStorage.setItem(BASE_STORAGE_KEY, clean);
     } catch {
       /* storage unavailable: keep it in memory */
     }
