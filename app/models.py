@@ -6,7 +6,7 @@ runtime and the project must run on Python 3.9 (docs/DECISIONS.md D-001).
 
 from __future__ import annotations
 
-from typing import Literal, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -92,6 +92,45 @@ class PipelineRequest(BaseModel):
     rollback_status: RollbackStatus = "NOT_REQUIRED"
     details: Optional[str] = Field(default=None, max_length=2000)
     duration_ms: Optional[int] = Field(default=None, ge=0)
+
+
+JobKind = Literal["validate", "deploy", "rollback", "verify"]
+FaultMode = Literal["bad-health", "bad-version", "slow", "crash"]
+VERSION_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$"
+
+
+class JobRequest(BaseModel):
+    """A console request to run validate.py or deploy.py on the caller's behalf."""
+
+    kind: JobKind
+    change_id: Optional[int] = Field(default=None, ge=1)
+    mode: Optional[ValidationMode] = None
+    inject_failure: List[CheckName] = Field(default_factory=list, max_length=6)
+    version: Optional[str] = Field(default=None, pattern=VERSION_PATTERN)
+    # Release a deliberately faulty build: the version becomes "<version>-fault-<mode>".
+    fault: Optional[FaultMode] = None
+    adapter: Literal["local", "artifact"] = "local"
+    force: bool = False
+    reason: Optional[str] = Field(default=None, min_length=10, max_length=500)
+
+    @model_validator(mode="after")
+    def check_combination(self) -> JobRequest:
+        if self.kind == "validate" and self.change_id is None:
+            raise ValueError("validate needs change_id")
+        if self.kind == "deploy" and not self.version:
+            raise ValueError("deploy needs version")
+        if self.fault and self.kind != "deploy":
+            raise ValueError("fault only applies to deploy")
+        if self.inject_failure and self.kind != "validate":
+            raise ValueError("inject_failure only applies to validate")
+        if self.force and (self.kind != "deploy" or self.change_id is None or not self.reason):
+            raise ValueError("force needs a deploy with change_id and a reason")
+        return self
+
+    def effective_version(self) -> Optional[str]:
+        if self.version and self.fault:
+            return f"{self.version}-fault-{self.fault}"
+        return self.version
 
 
 Experiment = Literal["A", "B", "C"]

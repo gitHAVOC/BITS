@@ -263,6 +263,19 @@ def record_gate_override(change_id: int, actor: str, reason: str, gate: Dict[str
         )
 
 
+def record_job_submission(
+    change_id: Optional[int], job_id: int, kind: str, params: Dict[str, Any]
+) -> None:
+    safe = {k: v for k, v in params.items() if v not in (None, [], False)}
+    with transaction() as db:
+        audit_event(
+            db,
+            change_id,
+            "JOB_SUBMITTED",
+            json.dumps({"job_id": job_id, "kind": kind, "params": safe}),
+        )
+
+
 # --- Audit and reports -----------------------------------------------------
 
 

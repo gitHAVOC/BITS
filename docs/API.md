@@ -30,6 +30,13 @@ Authentication: send `X-API-Key: <key>` (create keys with `scripts/manage_keys.p
 | GET | `/api/experiment-runs` | any role | List Experiment Runs |
 | GET | `/api/reports/experiments` | any role | Report Experiments |
 | GET | `/api/reports/export` | admin | Export Changes |
+| GET | `/api/config` | public | Console Config |
+| GET | `/api/whoami` | any role | Whoami |
+| GET | `/api/risk/preview` | public | Risk Preview |
+| GET | `/api/target` | any role | Target Status |
+| POST | `/api/jobs` | submitter | Submit Job |
+| GET | `/api/jobs` | any role | List Jobs |
+| GET | `/api/jobs/{job_id}` | any role | Get Job |
 
 ## GET `/`
 
@@ -345,4 +352,98 @@ Success: HTTP 200.
 
 ```bash
 curl http://127.0.0.1:8000/api/reports/export -H "X-API-Key: $KEY"
+```
+
+## GET `/api/config`
+
+Public, non-sensitive settings the console needs before the user enters a key.
+
+Role: public.
+
+Success: HTTP 200.
+
+```bash
+curl http://127.0.0.1:8000/api/config
+```
+
+## GET `/api/whoami`
+
+Role: any role.
+
+Success: HTTP 200.
+
+```bash
+curl http://127.0.0.1:8000/api/whoami -H "X-API-Key: $KEY"
+```
+
+## GET `/api/risk/preview`
+
+Score a factor set without registering anything (same engine as POST /api/changes).
+
+Role: public.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `impact` | query | yes | integer |
+| `complexity` | query | yes | integer |
+| `criticality` | query | yes | integer |
+| `history` | query | yes | integer |
+
+Success: HTTP 200.
+
+```bash
+curl http://127.0.0.1:8000/api/risk/preview
+```
+
+## GET `/api/target`
+
+The deployment target as the console sees it: live /health plus local deploy state.
+
+Role: any role.
+
+Success: HTTP 200.
+
+```bash
+curl http://127.0.0.1:8000/api/target -H "X-API-Key: $KEY"
+```
+
+## POST `/api/jobs`
+
+Run validate.py or deploy.py as the caller, exactly as the Jenkins pipeline does.
+
+Role: submitter.
+
+Success: HTTP 202.
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/jobs -H "X-API-Key: $KEY"
+```
+
+## GET `/api/jobs`
+
+Role: any role.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `change_id` | query | no | integer |
+| `limit` | query | no | integer |
+
+Success: HTTP 200.
+
+```bash
+curl http://127.0.0.1:8000/api/jobs -H "X-API-Key: $KEY"
+```
+
+## GET `/api/jobs/{job_id}`
+
+Role: any role.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `job_id` | path | yes | integer |
+
+Success: HTTP 200.
+
+```bash
+curl http://127.0.0.1:8000/api/jobs/{job_id} -H "X-API-Key: $KEY"
 ```

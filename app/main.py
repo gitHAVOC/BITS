@@ -5,15 +5,18 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, AsyncIterator, Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import gate as gatemod
+from app import jobs as jobsmod
 from app import reports
 from app import repository as repo
 from app.auth import Principal, auth_enabled, require
@@ -25,6 +28,7 @@ from app.models import (
     Experiment,
     ExperimentRunRequest,
     GateOverrideRequest,
+    JobRequest,
     PipelineRequest,
     ReassessRequest,
     ValidationRequest,
@@ -58,6 +62,21 @@ app = FastAPI(
 
 RiskLevel = Literal["LOW", "MEDIUM", "HIGH"]
 DASHBOARD_DIR = Path(__file__).resolve().parent / "static" / "dashboard"
+CONSOLE_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+# Optional CORS for a separately hosted console (the Vite dev server uses a proxy instead).
+_cors = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
+if _cors:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_cors,
+        allow_methods=["GET", "POST"],
+        allow_headers=["X-API-Key", "Content-Type"],
+    )
+
+# The test console (frontend/), once built with `npm run build`, is served at /console.
+if CONSOLE_DIR.is_dir():
+    app.mount("/console/", StaticFiles(directory=str(CONSOLE_DIR), html=True), name="console")
 
 # The dashboard is static (no data in it); it calls the API with a key held in memory.
 app.mount("/dashboard/", StaticFiles(directory=str(DASHBOARD_DIR), html=True), name="dashboard")
@@ -366,3 +385,133 @@ def export_changes() -> StreamingResponse:
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=change-report.csv"},
     )
+
+
+# --- Test console support -----------------------------------------------------------------
+
+
+@app.get("/api/config")
+def console_config() -> dict:
+    """Public, non-sensitive settings the console needs before the user enters a key."""
+    from app.models import VALIDATION_STATUSES
+    from app.risk import CHECK_NAMES, POLICY, THRESHOLDS, WEIGHTS
+
+    return {
+        "version": APP_VERSION,
+        "auth_enabled": auth_enabled(),
+        "jobs_enabled": jobsmod.jobs_enabled(),
+        "sample_app_url": jobsmod.sample_app_url(),
+        "weights": WEIGHTS,
+        "thresholds": THRESHOLDS,
+        "policy": {tier: list(checks) for tier, checks in POLICY.items()},
+        "check_names": list(CHECK_NAMES),
+        "validation_statuses": list(VALIDATION_STATUSES),
+        "fault_modes": ["bad-health", "bad-version", "slow", "crash"],
+        "adapters": ["local", "artifact"],
+        "exit_codes": jobsmod.EXIT_MEANINGS,
+    }
+
+
+@app.get("/api/whoami")
+def whoami(principal: Principal = Depends(READ)) -> dict:
+    return {
+        "name": principal.name,
+        "role": principal.role,
+        "key_id": principal.key_id,
+        "auth_enabled": auth_enabled(),
+    }
+
+
+@app.get("/api/risk/preview")
+def risk_preview(
+    impact: int = Query(ge=0, le=100),
+    complexity: int = Query(ge=0, le=100),
+    criticality: int = Query(ge=0, le=100),
+    history: int = Query(ge=0, le=100),
+) -> dict:
+    """Score a factor set without registering anything (same engine as POST /api/changes)."""
+    breakdown = risk_breakdown(impact, complexity, criticality, history)
+    breakdown["policy"] = get_policy(breakdown["risk_level"])
+    return breakdown
+
+
+@app.get("/api/target", dependencies=[Depends(READ)])
+def target_status() -> dict:
+    """The deployment target as the console sees it: live /health plus local deploy state."""
+    import httpx
+
+    from scripts.adapters.local import read_file, version_file
+
+    url = jobsmod.sample_app_url()
+    result: dict = {
+        "url": url,
+        "reachable": False,
+        "http_status": None,
+        "status": None,
+        "version": None,
+    }
+    try:
+        response = httpx.get(f"{url.rstrip('/')}/health", timeout=2.0)
+        result["reachable"] = True
+        result["http_status"] = response.status_code
+        if response.headers.get("content-type", "").startswith("application/json"):
+            body = response.json()
+            result["status"], result["version"] = body.get("status"), body.get("version")
+    except httpx.HTTPError as exc:
+        result["error"] = type(exc).__name__
+    result["deployed_version"] = read_file(version_file(), "v1")
+    history_path = os.environ.get("VERSION_HISTORY_FILE", "data/version_history.txt")
+    lines: list = []
+    if os.path.exists(history_path):
+        with open(history_path, encoding="utf-8") as handle:
+            lines = [line.rstrip("\n").split("\t") for line in handle if line.strip()]
+    result["history"] = [
+        {"at": p[0], "action": p[1], "transition": p[2], "result": p[3] if len(p) > 3 else ""}
+        for p in lines[-15:]
+    ][::-1]
+    return result
+
+
+def _jobs_or_403() -> None:
+    if not jobsmod.jobs_enabled():
+        raise HTTPException(
+            status_code=403,
+            detail="Jobs are disabled on this server (start it with JOBS_ENABLED=true)",
+        )
+
+
+@app.post("/api/jobs", status_code=202)
+def submit_job(
+    request: JobRequest, http_request: Request, principal: Principal = Depends(SUBMIT)
+) -> dict:
+    """Run validate.py or deploy.py as the caller, exactly as the Jenkins pipeline does."""
+    _jobs_or_403()
+    if request.change_id is not None:
+        change_or_404(request.change_id)
+    if request.force and auth_enabled() and principal.role != "admin":
+        raise HTTPException(status_code=403, detail="only an admin may force past the gate")
+    params = request.model_dump()
+    params["version"] = request.effective_version()
+    api_url = os.environ.get("JOBS_API_URL")
+    if not api_url:
+        host, port = http_request.scope.get("server") or ("127.0.0.1", 8000)
+        api_url = f"http://{host}:{port}"
+    api_key = http_request.headers.get("X-API-Key") if auth_enabled() else None
+    job = jobsmod.manager.submit(request.kind, params, api_url, principal.name, api_key)
+    repo.record_job_submission(request.change_id, job.id, request.kind, params)
+    return job.public()
+
+
+@app.get("/api/jobs", dependencies=[Depends(READ)])
+def list_jobs(
+    change_id: Optional[int] = None, limit: int = Query(default=50, ge=1, le=200)
+) -> list:
+    return [j.public(with_output=False) for j in jobsmod.manager.list(change_id, limit)]
+
+
+@app.get("/api/jobs/{job_id}", dependencies=[Depends(READ)])
+def get_job(job_id: int) -> dict:
+    job = jobsmod.manager.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return job.public()

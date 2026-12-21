@@ -399,3 +399,54 @@ def test_artifact_adapter_against_live_app(tmp_path: Path) -> None:
         assert os.readlink(root / "current") == "v2"
     finally:
         gen.close()
+
+
+def test_console_jobs_run_the_real_scripts(tmp_path: Path) -> None:
+    """The console's job API drives validate.py and deploy.py against live services."""
+    sample_gen = start_service("sample_app.main", {"VERSION_FILE": os.environ["VERSION_FILE"]})
+    sample = next(sample_gen)
+    api_gen = start_service(
+        "app.main",
+        {"DB_PATH": os.environ["DB_PATH"], "JOBS_ENABLED": "true", "SAMPLE_APP_URL": sample},
+    )
+    api = next(api_gen)
+
+    def run_job(body: dict) -> dict:
+        job = httpx.post(api + "/api/jobs", json=body).json()
+        deadline = time.time() + 120
+        while time.time() < deadline:
+            job = httpx.get(f"{api}/api/jobs/{job['id']}").json()
+            if job["status"] in ("succeeded", "failed"):
+                return job
+            time.sleep(0.3)
+        raise AssertionError(f"job {job['id']} did not finish: {job}")
+
+    try:
+        cid = httpx.post(
+            api + "/api/changes",
+            json={
+                "title": "Console smoke",
+                "description": "console jobs end to end",
+                "impact": 10,
+                "complexity": 10,
+                "criticality": 10,
+                "history": 10,
+            },
+        ).json()["change_id"]
+        validated = run_job({"kind": "validate", "change_id": cid})
+        assert validated["exit_code"] == 0, validated["output"]
+        assert "unit_tests: PASSED" in validated["output"]
+        assert httpx.get(f"{api}/api/changes/{cid}/gate").json()["allowed"] is True
+
+        faulty = run_job(
+            {"kind": "deploy", "change_id": cid, "version": "v2", "fault": "bad-health"}
+        )
+        assert faulty["exit_code"] == 1, faulty["output"]
+        assert faulty["meaning"] == "verification failed, rolled back"
+        good = run_job({"kind": "deploy", "change_id": cid, "version": "v3"})
+        assert good["exit_code"] == 0, good["output"]
+        target = httpx.get(api + "/api/target").json()
+        assert (target["reachable"], target["version"], target["status"]) == (True, "v3", "UP")
+    finally:
+        api_gen.close()
+        sample_gen.close()
