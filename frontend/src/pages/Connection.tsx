@@ -9,6 +9,7 @@ export function ConnectionPage() {
   const [baseDraft, setBaseDraft] = useState(apiBase);
   const pageOrigin = window.location.origin;
   const crossOrigin = apiBase !== "" && !apiBase.startsWith(pageOrigin);
+  const localBackend = /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(apiBase);
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,7 +45,16 @@ export function ConnectionPage() {
           </form>
           <p className="muted small">Backend URL: {apiBase || "same origin"}. Leave empty when the backend
             serves this page (<code>/console</code>).</p>
-          {configError && (
+          {configError && !localBackend && crossOrigin && (
+            <div className="note">
+              <p><strong>Cannot reach the API at {apiBase}.</strong> The public demo runs on a free
+                plan that sleeps when idle; the first request can take up to a minute. Wait, then
+                reload this page.</p>
+              <p className="small">To use a backend on your own machine instead, enter
+                <code> http://127.0.0.1:8000</code> above and start <code>make console-stack</code>.</p>
+            </div>
+          )}
+          {configError && (localBackend || !crossOrigin) && (
             <div className="note">
               {crossOrigin && (
                 <p>
