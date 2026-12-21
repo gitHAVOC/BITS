@@ -1,9 +1,9 @@
 // Risk-Based Change Validation: declarative CI/CD pipeline.
 //
 // Stages: Setup -> Environment Checks -> Retrieve Risk Policy -> Risk-Based Validation
-//         -> Manual Approval (HIGH only) -> Deployment (verify + auto-rollback inside
-//         scripts/deploy.py) -> Post-Deployment Verification. The run is recorded exactly
-//         once, in post { always }.
+//         -> Manual Approval (HIGH only; approver + justification recorded) -> Gate Check
+//         -> Deployment (gate re-checked, verify + auto-rollback inside scripts/deploy.py)
+//         -> Post-Deployment Verification. The run is recorded exactly once, in post { always }.
 //
 // Requires: Pipeline plugin, Python 3.9+ on the agent, framework API and sample app reachable.
 // Runs on Unix (sh) and Windows (bat) agents. No Pipeline Utility Steps plugin needed:
@@ -118,15 +118,44 @@ pipeline {
             steps {
                 script {
                     APPROVAL_STATUS = 'PENDING'
+                    def answer
                     timeout(time: 10, unit: 'MINUTES') {
-                        def approver = input(
+                        answer = input(
                             message: "Approve HIGH-risk deployment of change ${params.CHANGE_ID}?",
-                            ok: 'Approve',
-                            submitterParameter: 'APPROVER'
+                            ok: 'Submit decision',
+                            submitterParameter: 'APPROVER',
+                            parameters: [
+                                choice(name: 'DECISION', choices: ['APPROVED', 'REJECTED'],
+                                       description: 'Approval decision'),
+                                text(name: 'JUSTIFICATION', defaultValue: '',
+                                     description: 'Justification (required when rejecting)')
+                            ]
                         )
-                        echo "Approved by: ${approver}"
                     }
-                    APPROVAL_STATUS = 'APPROVED'
+                    // Approver identity and free text go through environment variables,
+                    // never through shell interpolation.
+                    withEnv(["APPROVAL_APPROVER=${answer.APPROVER}",
+                             "APPROVAL_JUSTIFICATION=${answer.JUSTIFICATION ?: ''}"]) {
+                        run("${py()} scripts/fwctl.py approve --change-id ${params.CHANGE_ID} --decision ${answer.DECISION}")
+                    }
+                    APPROVAL_STATUS = answer.DECISION
+                    if (answer.DECISION != 'APPROVED') {
+                        error("Change ${params.CHANGE_ID} rejected by ${answer.APPROVER}")
+                    }
+                }
+            }
+        }
+
+        stage('Gate Check') {
+            // Every required check must have a latest PASSED result, and HIGH changes need
+            // a latest APPROVED decision. Exit 3 means the gate is closed.
+            steps {
+                script {
+                    def rc = runStatus("${py()} scripts/fwctl.py gate --change-id ${params.CHANGE_ID}")
+                    if (rc != 0) {
+                        DEPLOY_STATUS = 'BLOCKED'
+                        error("Deployment gate closed for change ${params.CHANGE_ID}")
+                    }
                 }
             }
         }
@@ -135,13 +164,17 @@ pipeline {
             steps {
                 script {
                     DEPLOY_STATUS = 'IN_PROGRESS'
-                    // deploy.py verifies /health and rolls back on failure.
-                    // Exit codes: 0 ok, 1 verification failed + rollback ok, 2 rollback failed.
+                    // deploy.py re-checks the gate, verifies /health and rolls back on failure.
+                    // Exit codes: 0 ok, 1 verification failed + rollback ok,
+                    //             2 rollback failed, 3 gate closed (nothing deployed).
                     def rc = runStatus(
-                        "${py()} scripts/deploy.py deploy --version ${params.APP_VERSION} --url ${env.SAMPLE_APP_URL}"
+                        "${py()} scripts/deploy.py deploy --change-id ${params.CHANGE_ID} --version ${params.APP_VERSION} --url ${env.SAMPLE_APP_URL}"
                     )
                     if (rc == 0) {
                         DEPLOY_STATUS = 'SUCCESS'
+                    } else if (rc == 3) {
+                        DEPLOY_STATUS = 'BLOCKED'
+                        error('Deployment refused by the gate')
                     } else {
                         DEPLOY_STATUS = 'FAILED'
                         VERIFY_STATUS = 'FAILED'
