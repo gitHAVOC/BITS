@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -148,7 +150,7 @@ def test_reassess_with_updated_factors(client: TestClient, make_change) -> None:
     assert stored["risk_level"] == "MEDIUM"
     events = client.get(f"/api/changes/{cid}/audit").json()
     assert events[-1]["event"] == "RISK_REASSESSED"
-    assert "PreviousLevel=LOW" in events[-1]["details"]
+    assert json.loads(events[-1]["details"])["old_level"] == "LOW"
 
 
 def test_reassess_404(client: TestClient) -> None:

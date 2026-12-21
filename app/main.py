@@ -4,22 +4,26 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 from contextlib import asynccontextmanager
 from typing import AsyncIterator, Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from app import gate as gatemod
 from app import repository as repo
 from app.db import initialize_db, now
 from app.models import (
     VALIDATION_STATUSES,
+    ApprovalRequest,
     ChangeRequest,
+    GateOverrideRequest,
     PipelineRequest,
     ReassessRequest,
     ValidationRequest,
 )
-from app.risk import FACTORS, calculate_risk, get_policy, required_checks
+from app.risk import FACTORS, RISK_LEVELS, calculate_risk, get_policy, required_checks
 
 __all__ = ["app", "calculate_risk", "get_policy", "initialize_db"]
 
@@ -102,16 +106,29 @@ def reassess(change_id: int, request: Optional[ReassessRequest] = None) -> dict:
         for name in FACTORS
     }
     score, level = calculate_risk(**factors)
-    details = (
-        f"Score={score}; Level={level}; "
-        f"PreviousScore={change['risk_score']}; PreviousLevel={change['risk_level']}"
+    old_level = change["risk_level"]
+    raised = RISK_LEVELS.index(level) > RISK_LEVELS.index(old_level)
+    added = (
+        [c for c in required_checks(level) if c not in required_checks(old_level)] if raised else []
     )
-    repo.update_change_risk(change_id, factors, score, level, details)
+    details = json.dumps(
+        {
+            "old_score": change["risk_score"],
+            "old_level": old_level,
+            "new_score": score,
+            "new_level": level,
+            "tier_changed": level != old_level,
+            "invalidated_checks": added,
+        }
+    )
+    repo.update_change_risk(change_id, factors, score, level, details, added)
     return {
         "change_id": change_id,
         "risk_score": score,
         "risk_level": level,
         "policy": get_policy(level),
+        "previous_risk_level": old_level,
+        "invalidated_checks": added,
     }
 
 
@@ -156,6 +173,33 @@ def pipeline_history(change_id: int) -> list:
 def audit_history(change_id: int) -> list:
     change_or_404(change_id)
     return repo.list_audit(change_id)
+
+
+@app.post("/api/changes/{change_id}/approvals", status_code=201)
+def create_approval(change_id: int, request: ApprovalRequest) -> dict:
+    change_or_404(change_id)
+    return repo.insert_approval(
+        change_id, request.approver, request.decision, request.justification
+    )
+
+
+@app.get("/api/changes/{change_id}/approvals")
+def approval_history(change_id: int) -> list:
+    change_or_404(change_id)
+    return repo.list_approvals(change_id)
+
+
+@app.get("/api/changes/{change_id}/gate")
+def deployment_gate(change_id: int) -> dict:
+    return gatemod.evaluate(change_or_404(change_id))
+
+
+@app.post("/api/changes/{change_id}/gate-overrides", status_code=201)
+def override_gate(change_id: int, request: GateOverrideRequest) -> dict:
+    """Record a deliberate bypass of a closed gate. Writes a GATE_OVERRIDDEN audit event."""
+    gate = gatemod.evaluate(change_or_404(change_id))
+    repo.record_gate_override(change_id, request.actor, request.reason, gate)
+    return {"overridden": True, "gate": gate}
 
 
 @app.get("/api/reports/summary")

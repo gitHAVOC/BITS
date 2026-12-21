@@ -145,12 +145,33 @@ def _m003_indexes(db: sqlite3.Connection) -> None:
     db.execute("CREATE INDEX IF NOT EXISTS idx_audit_change ON audit(change_id)")
 
 
+def _m004_approvals_and_invalidation(db: sqlite3.Connection) -> None:
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS approvals (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            change_id INTEGER NOT NULL,
+            approver TEXT NOT NULL,
+            decision TEXT NOT NULL CHECK (decision IN ('APPROVED', 'REJECTED')),
+            justification TEXT,
+            invalidated_at TEXT,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(change_id) REFERENCES changes(id) ON DELETE CASCADE
+        )
+        """
+    )
+    db.execute("CREATE INDEX IF NOT EXISTS idx_approvals_change ON approvals(change_id)")
+    # Set when a reassessment raises the tier and the check is one the new tier adds.
+    add_column(db, "validations", "invalidated_at", "TEXT")
+
+
 Migration = Tuple[int, str, Callable[[sqlite3.Connection], None]]
 
 MIGRATIONS: List[Migration] = [
     (1, "base schema (v1.1)", _m001_base_schema),
     (2, "audit append-only triggers", _m002_audit_append_only),
     (3, "foreign-key indexes", _m003_indexes),
+    (4, "approvals table, validation invalidation", _m004_approvals_and_invalidation),
 ]
 
 

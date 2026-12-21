@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 CheckName = Literal[
     "unit_tests",
@@ -49,6 +49,26 @@ class ValidationRequest(BaseModel):
     # "passed" and answered an unknown status with HTTP 400 (not 422). See D-004.
     status: str = Field(json_schema_extra={"enum": list(VALIDATION_STATUSES)})
     evidence: Optional[str] = None
+
+
+Decision = Literal["APPROVED", "REJECTED"]
+
+
+class ApprovalRequest(BaseModel):
+    approver: str = Field(min_length=1, max_length=100)
+    decision: Decision
+    justification: Optional[str] = Field(default=None, max_length=2000)
+
+    @model_validator(mode="after")
+    def rejection_needs_justification(self) -> ApprovalRequest:
+        if self.decision == "REJECTED" and not (self.justification or "").strip():
+            raise ValueError("justification is required when decision is REJECTED")
+        return self
+
+
+class GateOverrideRequest(BaseModel):
+    actor: str = Field(min_length=1, max_length=100)
+    reason: str = Field(min_length=10, max_length=2000)
 
 
 class PipelineRequest(BaseModel):

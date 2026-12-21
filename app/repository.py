@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from app.db import audit_event, now, reader, transaction
 
@@ -61,8 +61,14 @@ def list_changes() -> List[Dict[str, Any]]:
 
 
 def update_change_risk(
-    change_id: int, factors: Dict[str, int], score: float, level: str, audit_details: str
+    change_id: int,
+    factors: Dict[str, int],
+    score: float,
+    level: str,
+    audit_details: str,
+    invalidate_checks: Sequence[str] = (),
 ) -> None:
+    """Store a reassessment; invalidate results for checks a higher tier adds (same txn)."""
     with transaction() as db:
         db.execute(
             """
@@ -80,6 +86,19 @@ def update_change_risk(
                 change_id,
             ),
         )
+        stamp = now()
+        for check in invalidate_checks:
+            db.execute(
+                "UPDATE validations SET invalidated_at = ? "
+                "WHERE change_id = ? AND check_name = ? AND invalidated_at IS NULL",
+                (stamp, change_id, check),
+            )
+        if "manual_approval" in invalidate_checks:
+            db.execute(
+                "UPDATE approvals SET invalidated_at = ? "
+                "WHERE change_id = ? AND invalidated_at IS NULL",
+                (stamp, change_id),
+            )
         audit_event(db, change_id, "RISK_REASSESSED", audit_details)
 
 
@@ -141,6 +160,50 @@ def list_pipeline_runs(change_id: int) -> List[Dict[str, Any]]:
             db.execute(
                 "SELECT * FROM pipeline_runs WHERE change_id = ? ORDER BY id DESC", (change_id,)
             ).fetchall()
+        )
+
+
+# --- Approvals and gate overrides ------------------------------------------
+
+
+def insert_approval(
+    change_id: int, approver: str, decision: str, justification: Optional[str]
+) -> Dict[str, Any]:
+    with transaction() as db:
+        cursor = db.execute(
+            "INSERT INTO approvals (change_id, approver, decision, justification, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (change_id, approver, decision, justification, now()),
+        )
+        approval_id = int(cursor.lastrowid or 0)
+        audit_event(
+            db,
+            change_id,
+            f"APPROVAL_{decision}",
+            json.dumps(
+                {"approval_id": approval_id, "approver": approver, "justification": justification}
+            ),
+        )
+        row = db.execute("SELECT * FROM approvals WHERE id = ?", (approval_id,)).fetchone()
+    return dict(row)
+
+
+def list_approvals(change_id: int) -> List[Dict[str, Any]]:
+    with reader() as db:
+        return _rows(
+            db.execute(
+                "SELECT * FROM approvals WHERE change_id = ? ORDER BY id DESC", (change_id,)
+            ).fetchall()
+        )
+
+
+def record_gate_override(change_id: int, actor: str, reason: str, gate: Dict[str, Any]) -> None:
+    with transaction() as db:
+        audit_event(
+            db,
+            change_id,
+            "GATE_OVERRIDDEN",
+            json.dumps({"actor": actor, "reason": reason, "gate_reasons": gate["reasons"]}),
         )
 
 
