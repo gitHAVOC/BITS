@@ -480,8 +480,12 @@ def test_cors_and_private_network_preflight_for_hosted_console(tmp_path: Path) -
                 "Access-Control-Request-Private-Network": "true",
             },
         )
-        assert "access-control-allow-private-network" not in other.headers
-        assert other.headers.get("access-control-allow-origin") != "https://evil.example"
+        # A disallowed origin must not be granted access. (Starlette 1.x answers 400 and may
+        # still echo allow-private-network; without allow-origin the browser refuses anyway.)
+        assert other.headers.get("access-control-allow-origin") not in ("https://evil.example", "*")
+        assert (
+            other.status_code == 400 or "access-control-allow-private-network" not in other.headers
+        )
     finally:
         gen.close()
 
