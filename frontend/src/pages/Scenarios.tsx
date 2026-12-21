@@ -42,8 +42,9 @@ export function ScenariosPage() {
         <div>
           <h1>Scenarios</h1>
           <p className="muted">End-to-end checks of the framework's claims. Each step uses the real API, and
-            validation and deployment steps run the real scripts through the jobs API (expect a HIGH
-            validation to take about half a minute: it runs the smoke suite).</p>
+            validation and deployment steps run the real scripts through the jobs API (a HIGH
+            validation runs the smoke suite: about half a minute on a laptop, several minutes on the free
+            hosted demo).</p>
         </div>
         <button type="button" className="primary" disabled={running !== null} onClick={runAll}>Run all</button>
       </div>

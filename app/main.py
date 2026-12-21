@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import csv
+import inspect
 import io
 import json
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, AsyncIterator, Literal, Optional
+from typing import Any, AsyncIterator, Dict, Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -67,27 +68,35 @@ CONSOLE_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 # Optional CORS for a separately hosted console (the Vite dev server uses a proxy instead).
 # Browsers send the origin without a trailing slash; accept "https://x.io/" as "https://x.io".
 _cors = [o.strip().rstrip("/") for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
+# Chrome's Private Network Access: a public https page (the console on GitHub Pages) may call
+# this API on 127.0.0.1 only if the preflight allows it. Starlette 1.x handles that itself
+# (`allow_private_network`, and answers 400 when it is off); older Starlette ignores the
+# request header, so there a small middleware adds the response header instead.
+_native_pna = "allow_private_network" in inspect.signature(CORSMiddleware.__init__).parameters
 if _cors:
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=_cors,
-        allow_methods=["GET", "POST"],
-        allow_headers=["X-API-Key", "Content-Type"],
-    )
+    _cors_options: Dict[str, Any] = {
+        "allow_origins": _cors,
+        "allow_methods": ["GET", "POST"],
+        "allow_headers": ["X-API-Key", "Content-Type"],
+    }
+    if _native_pna:
+        _cors_options["allow_private_network"] = True
+    app.add_middleware(CORSMiddleware, **_cors_options)
 
-    @app.middleware("http")
-    async def private_network_access(request: Request, call_next: Any) -> Any:
-        """Chrome's Private Network Access: a public https page (the console on GitHub
-        Pages) may call this API on 127.0.0.1 only if the preflight says so. Added after
-        CORSMiddleware, so it wraps it and can add the header to the preflight response."""
-        response = await call_next(request)
-        if (
-            request.method == "OPTIONS"
-            and request.headers.get("access-control-request-private-network") == "true"
-            and request.headers.get("origin") in _cors
-        ):
-            response.headers["Access-Control-Allow-Private-Network"] = "true"
-        return response
+    if not _native_pna:
+
+        @app.middleware("http")
+        async def private_network_access(request: Request, call_next: Any) -> Any:
+            """Added after CORSMiddleware, so it wraps it and can add the header to the
+            preflight response."""
+            response = await call_next(request)
+            if (
+                request.method == "OPTIONS"
+                and request.headers.get("access-control-request-private-network") == "true"
+                and request.headers.get("origin") in _cors
+            ):
+                response.headers["Access-Control-Allow-Private-Network"] = "true"
+            return response
 
 
 # The test console (frontend/), once built with `npm run build`, is served at /console.
