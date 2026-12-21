@@ -13,7 +13,7 @@ the pipeline.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt -r requirements-dev.txt  # or: make install
-pytest                                                   # expected: 138 passed
+pytest                                                   # expected: 173 passed
 ```
 
 Python 3.9 to 3.12 are supported (see `docs/DECISIONS.md` D-001).
@@ -57,6 +57,22 @@ python scripts/deploy.py rollback --url http://127.0.0.1:9000
 make run-flow                                        # all of the above in one go
 ```
 
+## Deployment gate (policy enforcement)
+
+A change may be deployed only when every required check (except `manual_approval`) has a
+latest PASSED result and, for HIGH changes, the latest approval is APPROVED.
+
+```bash
+curl http://127.0.0.1:8000/api/changes/3/gate                       # allowed, passed, failed, missing, reasons
+curl -X POST http://127.0.0.1:8000/api/changes/3/approvals -H "Content-Type: application/json" \
+  -d '{"approver":"alice","decision":"APPROVED","justification":"CAB approved"}'
+python scripts/deploy.py deploy --change-id 3 --version v2 --url http://127.0.0.1:9000   # exit 3 if closed
+python scripts/deploy.py deploy --change-id 3 --force --reason "Sev1 hotfix" ...       # audited override
+```
+
+Raising a change's tier through `/reassess` invalidates earlier results for the checks the new
+tier adds (and earlier approvals when it becomes HIGH).
+
 ## Risk model
 
 `score = impact*0.35 + complexity*0.25 + criticality*0.25 + history*0.15`, each factor an
@@ -87,9 +103,10 @@ point), so 40.00 and 70.00 are classified exactly (`app/risk.py`, constants `WEI
 | Script | Codes |
 |---|---|
 | `validate.py` | 0 all passed, 1 a check failed (later checks recorded SKIPPED), 2 usage or API error |
-| `deploy.py deploy` | 0 deployed and verified, 1 verification failed and rollback succeeded, 2 rollback also failed |
+| `deploy.py deploy` | 0 deployed and verified, 1 verification failed and rollback succeeded, 2 rollback also failed, 3 refused by the gate |
 | `deploy.py rollback` | 0 restored and verified, 2 failed |
 | `deploy.py verify` | 0 healthy with the expected version, 1 not |
+| `fwctl.py gate` | 0 gate open, 3 closed |
 
 ## Environment variables
 

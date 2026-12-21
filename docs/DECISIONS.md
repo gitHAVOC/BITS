@@ -35,3 +35,15 @@ Pydantic's lax mode accepted `"50"` and `true` as factors. Factors are now `stri
 
 ## D-010 Jenkins state in script-binding variables (Phase 1)
 Mutable statuses (risk level, approval, deployment, verification, rollback) are script-binding variables instead of `environment {}` entries, because declarative `environment` values cannot be reliably reassigned from a stage. All JSON goes through `scripts/fwctl.py`, which also removes the dependency on the Pipeline Utility Steps plugin (`readJSON`).
+
+## D-011 Gate semantics (Phase 2)
+`GET /api/changes/{id}/gate`: for every required check except `manual_approval`, the latest *valid* result decides. FAILED goes to `failed`; no result or a latest SKIPPED goes to `missing` (a skipped check did not run, so it cannot vouch for the change). HIGH changes also need the latest valid approval to be APPROVED. The response adds `approval_required` and human-readable `reasons` to the fields the prompt lists.
+
+## D-012 Invalidation on a tier increase (Phase 2)
+When a reassessment raises the tier, results for the checks the new tier *adds* get `invalidated_at` (a column on `validations`; the rows are kept, not deleted). Moving into HIGH adds `manual_approval`, so earlier approvals are invalidated too. Lowering the tier or staying in it invalidates nothing. The audit event `RISK_REASSESSED` now carries JSON details (old/new score and tier, invalidated checks); the old `Score=..; Level=..` text was replaced, which only affects the free-text `details` field.
+
+## D-013 `deploy.py --change-id` is optional (Phase 2)
+To keep the Part C run guide working (`deploy.py deploy --version v2 --url ...`), `--change-id` is optional and its absence prints "gate not checked". Jenkins always passes it, and also runs a separate Gate Check stage. The gate fails closed: if the API cannot be reached, the deploy is refused (exit 3). `--force` requires `--reason` and records `GATE_OVERRIDDEN` through `POST /api/changes/{id}/gate-overrides` *before* deploying; if that record cannot be written, the deploy is refused.
+
+## D-014 Jenkins free text through environment variables (Phase 2)
+The approval justification is typed by a human, so it is passed to `fwctl.py approve` via `withEnv` (`APPROVAL_APPROVER`, `APPROVAL_JUSTIFICATION`) and never interpolated into a shell command.
