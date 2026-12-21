@@ -12,12 +12,15 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from app import gate as gatemod
+from app import reports
 from app import repository as repo
 from app.db import initialize_db, now
 from app.models import (
     VALIDATION_STATUSES,
     ApprovalRequest,
     ChangeRequest,
+    Experiment,
+    ExperimentRunRequest,
     GateOverrideRequest,
     PipelineRequest,
     ReassessRequest,
@@ -138,7 +141,8 @@ def record_validation(change_id: int, request: ValidationRequest) -> dict:
     status = request.status.upper()
     if status not in VALIDATION_STATUSES:
         raise HTTPException(status_code=400, detail="Invalid validation status")
-    if request.check_name not in required_checks(change["risk_level"]):
+    outside_policy = request.check_name not in required_checks(change["risk_level"])
+    if outside_policy and request.mode != "conventional":
         raise HTTPException(
             status_code=422,
             detail=(
@@ -146,7 +150,15 @@ def record_validation(change_id: int, request: ValidationRequest) -> dict:
                 f"{change['risk_level']} policy for change {change_id}"
             ),
         )
-    repo.insert_validation(change_id, request.check_name, status, request.evidence)
+    repo.insert_validation(
+        change_id,
+        request.check_name,
+        status,
+        request.evidence,
+        request.duration_ms,
+        request.mode,
+        request.run_id,
+    )
     return {"recorded": True, "status": status}
 
 
@@ -204,7 +216,31 @@ def override_gate(change_id: int, request: GateOverrideRequest) -> dict:
 
 @app.get("/api/reports/summary")
 def report_summary() -> dict:
-    return repo.summary_counts()
+    summary = repo.summary_counts()
+    summary.update(reports.validation_averages(repo.validation_runs_by_tier()))
+    return summary
+
+
+@app.post("/api/experiment-runs", status_code=201)
+def record_experiment_run(request: ExperimentRunRequest) -> dict:
+    change = change_or_404(request.change_id)
+    fields = request.model_dump()
+    fields["risk_level"] = change["risk_level"]
+    return {"experiment_run_id": repo.insert_experiment_run(fields)}
+
+
+@app.get("/api/experiment-runs")
+def list_experiment_runs(
+    experiment: Optional[Experiment] = None, run_label: Optional[str] = None
+) -> list:
+    return repo.list_experiment_runs(experiment, run_label)
+
+
+@app.get("/api/reports/experiments")
+def report_experiments(run_label: Optional[str] = None) -> dict:
+    report = reports.experiments_report(repo.list_experiment_runs(None, run_label))
+    report["run_label"] = run_label
+    return report
 
 
 @app.get("/api/reports/export")

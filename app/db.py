@@ -165,6 +165,47 @@ def _m004_approvals_and_invalidation(db: sqlite3.Connection) -> None:
     add_column(db, "validations", "invalidated_at", "TEXT")
 
 
+def _m005_instrumentation(db: sqlite3.Connection) -> None:
+    add_column(db, "validations", "duration_ms", "INTEGER")
+    add_column(db, "validations", "mode", "TEXT")
+    add_column(db, "validations", "run_id", "TEXT")
+    add_column(db, "pipeline_runs", "duration_ms", "INTEGER")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_validations_run ON validations(run_id)")
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS experiment_runs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            experiment TEXT NOT NULL CHECK (experiment IN ('A', 'B', 'C')),
+            run_label TEXT NOT NULL,
+            change_id INTEGER NOT NULL,
+            risk_level TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            finished_at TEXT NOT NULL,
+            checks_planned INTEGER NOT NULL,
+            checks_executed INTEGER NOT NULL,
+            validation_ms INTEGER NOT NULL,
+            validation_outcome TEXT NOT NULL,
+            deploy_attempted INTEGER NOT NULL DEFAULT 0,
+            deploy_succeeded INTEGER NOT NULL DEFAULT 0,
+            verification_failed INTEGER NOT NULL DEFAULT 0,
+            rollback_attempted INTEGER NOT NULL DEFAULT 0,
+            rollback_succeeded INTEGER NOT NULL DEFAULT 0,
+            injected_defect TEXT,
+            defect_detected INTEGER NOT NULL DEFAULT 0,
+            injected_fault TEXT,
+            service_healthy_after INTEGER,
+            deploy_ms INTEGER,
+            notes TEXT,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(change_id) REFERENCES changes(id) ON DELETE CASCADE
+        )
+        """
+    )
+    db.execute("CREATE INDEX IF NOT EXISTS idx_exp_change ON experiment_runs(change_id)")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_exp_experiment ON experiment_runs(experiment)")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_exp_label ON experiment_runs(run_label)")
+
+
 Migration = Tuple[int, str, Callable[[sqlite3.Connection], None]]
 
 MIGRATIONS: List[Migration] = [
@@ -172,6 +213,7 @@ MIGRATIONS: List[Migration] = [
     (2, "audit append-only triggers", _m002_audit_append_only),
     (3, "foreign-key indexes", _m003_indexes),
     (4, "approvals table, validation invalidation", _m004_approvals_and_invalidation),
+    (5, "timing columns, validation mode, experiment_runs", _m005_instrumentation),
 ]
 
 

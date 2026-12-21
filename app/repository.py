@@ -105,16 +105,26 @@ def update_change_risk(
 # --- Validations -----------------------------------------------------------
 
 
-def insert_validation(change_id: int, check_name: str, status: str, evidence: Optional[str]) -> int:
+def insert_validation(
+    change_id: int,
+    check_name: str,
+    status: str,
+    evidence: Optional[str],
+    duration_ms: Optional[int] = None,
+    mode: Optional[str] = None,
+    run_id: Optional[str] = None,
+) -> int:
     with transaction() as db:
         cursor = db.execute(
             """
-            INSERT INTO validations (change_id, check_name, status, evidence, created_at)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO validations (change_id, check_name, status, evidence, created_at,
+                                     duration_ms, mode, run_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (change_id, check_name, status, evidence, now()),
+            (change_id, check_name, status, evidence, now(), duration_ms, mode, run_id),
         )
-        audit_event(db, change_id, "VALIDATION_RECORDED", f"{check_name}: {status}")
+        suffix = f" ({mode})" if mode else ""
+        audit_event(db, change_id, "VALIDATION_RECORDED", f"{check_name}: {status}{suffix}")
         return int(cursor.lastrowid or 0)
 
 
@@ -136,8 +146,8 @@ def insert_pipeline_run(change_id: int, fields: Dict[str, Any]) -> int:
             """
             INSERT INTO pipeline_runs (change_id, build_status, approval_status,
                                        deployment_status, verification_status,
-                                       rollback_status, details, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                                       rollback_status, details, created_at, duration_ms)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 change_id,
@@ -148,6 +158,7 @@ def insert_pipeline_run(change_id: int, fields: Dict[str, Any]) -> int:
                 fields["rollback_status"],
                 fields.get("details"),
                 now(),
+                fields.get("duration_ms"),
             ),
         )
         audit_event(db, change_id, "PIPELINE_RECORDED", json.dumps(fields))
@@ -238,6 +249,87 @@ def summary_counts() -> Dict[str, Any]:
         "validation_results": {row["status"]: row["count"] for row in validations},
         "deployment_verification": {row["verification_status"]: row["count"] for row in pipelines},
     }
+
+
+def validation_runs_by_tier() -> List[Dict[str, Any]]:
+    """One row per runner invocation (run_id): tier, total duration, checks executed."""
+    with reader() as db:
+        return _rows(
+            db.execute(
+                """
+                SELECT c.risk_level AS risk_level, v.run_id AS run_id,
+                       SUM(COALESCE(v.duration_ms, 0)) AS total_ms,
+                       SUM(CASE WHEN v.status != 'SKIPPED' THEN 1 ELSE 0 END) AS executed
+                FROM validations v JOIN changes c ON c.id = v.change_id
+                WHERE v.run_id IS NOT NULL
+                GROUP BY v.run_id
+                """
+            ).fetchall()
+        )
+
+
+EXPERIMENT_COLUMNS = (
+    "experiment",
+    "run_label",
+    "change_id",
+    "risk_level",
+    "started_at",
+    "finished_at",
+    "checks_planned",
+    "checks_executed",
+    "validation_ms",
+    "validation_outcome",
+    "deploy_attempted",
+    "deploy_succeeded",
+    "verification_failed",
+    "rollback_attempted",
+    "rollback_succeeded",
+    "injected_defect",
+    "defect_detected",
+    "injected_fault",
+    "service_healthy_after",
+    "deploy_ms",
+    "notes",
+)
+
+
+def insert_experiment_run(fields: Dict[str, Any]) -> int:
+    values = [fields.get(c) for c in EXPERIMENT_COLUMNS]
+    with transaction() as db:
+        cursor = db.execute(
+            f"INSERT INTO experiment_runs ({', '.join(EXPERIMENT_COLUMNS)}, created_at) "
+            f"VALUES ({', '.join('?' for _ in EXPERIMENT_COLUMNS)}, ?)",
+            (*values, now()),
+        )
+        run_id = int(cursor.lastrowid or 0)
+        audit_event(
+            db,
+            fields["change_id"],
+            "EXPERIMENT_RUN_RECORDED",
+            json.dumps(
+                {
+                    "experiment_run_id": run_id,
+                    "experiment": fields["experiment"],
+                    "run_label": fields["run_label"],
+                }
+            ),
+        )
+    return run_id
+
+
+def list_experiment_runs(
+    experiment: Optional[str] = None, run_label: Optional[str] = None
+) -> List[Dict[str, Any]]:
+    query = "SELECT * FROM experiment_runs WHERE 1=1"
+    params: List[Any] = []
+    if experiment:
+        query += " AND experiment = ?"
+        params.append(experiment)
+    if run_label:
+        query += " AND run_label = ?"
+        params.append(run_label)
+    with reader() as db:
+        return _rows(db.execute(query + " ORDER BY id ASC", params).fetchall())
 
 
 def all_changes_ascending() -> List[Dict[str, Any]]:

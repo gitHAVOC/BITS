@@ -43,12 +43,20 @@ class ReassessRequest(BaseModel):
     history: Optional[int] = Field(default=None, ge=0, le=100, strict=True)
 
 
+ValidationMode = Literal["risk-based", "conventional"]
+
+
 class ValidationRequest(BaseModel):
     check_name: CheckName
     # Kept as a case-insensitive string for backward compatibility: v1.1 accepted
     # "passed" and answered an unknown status with HTTP 400 (not 422). See D-004.
     status: str = Field(json_schema_extra={"enum": list(VALIDATION_STATUSES)})
     evidence: Optional[str] = None
+    duration_ms: Optional[int] = Field(default=None, ge=0)
+    # Set by scripts/validate.py. "conventional" (Experiment A baseline) may record checks
+    # outside the change's policy; anything else must stay inside it.
+    mode: Optional[ValidationMode] = None
+    run_id: Optional[str] = Field(default=None, max_length=64)
 
 
 Decision = Literal["APPROVED", "REJECTED"]
@@ -80,3 +88,31 @@ class PipelineRequest(BaseModel):
     verification_status: VerificationStatus = "NOT_STARTED"
     rollback_status: RollbackStatus = "NOT_REQUIRED"
     details: Optional[str] = None
+    duration_ms: Optional[int] = Field(default=None, ge=0)
+
+
+Experiment = Literal["A", "B", "C"]
+ValidationOutcome = Literal["PASSED", "FAILED", "NOT_RUN"]
+
+
+class ExperimentRunRequest(BaseModel):
+    experiment: Experiment
+    run_label: str = Field(min_length=1, max_length=100)
+    change_id: int
+    started_at: str = Field(min_length=10, max_length=40)
+    finished_at: str = Field(min_length=10, max_length=40)
+    checks_planned: int = Field(ge=0)
+    checks_executed: int = Field(ge=0)
+    validation_ms: int = Field(ge=0)
+    validation_outcome: ValidationOutcome
+    deploy_attempted: bool = False
+    deploy_succeeded: bool = False
+    verification_failed: bool = False
+    rollback_attempted: bool = False
+    rollback_succeeded: bool = False
+    injected_defect: Optional[CheckName] = None
+    defect_detected: bool = False
+    injected_fault: Optional[str] = Field(default=None, max_length=40)
+    service_healthy_after: Optional[bool] = None
+    deploy_ms: Optional[int] = Field(default=None, ge=0)
+    notes: Optional[str] = Field(default=None, max_length=2000)
