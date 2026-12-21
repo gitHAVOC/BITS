@@ -32,3 +32,4 @@ artifacts/current
 frontend/node_modules/
 frontend/dist/
 frontend/dist-pages/
+frontend/dist-site/
