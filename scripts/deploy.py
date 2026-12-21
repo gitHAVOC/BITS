@@ -1,71 +1,209 @@
+"""Deployment, post-deployment verification and automatic rollback.
+
+Exit codes (deploy):   0 deployed and verified
+                       1 verification failed, rollback succeeded (previous version verified)
+                       2 verification failed and rollback also failed
+Exit codes (rollback): 0 previous version restored and verified, 2 rollback failed
+Exit codes (verify):   0 target reports UP and the expected version, 1 it does not
+"""
+
+from __future__ import annotations
+
 import argparse
 import os
-import requests
+import sys
+import time
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable, List, Optional, Sequence, Tuple
 
-VERSION_FILE = os.getenv("VERSION_FILE", "data/current_version.txt")
-BACKUP_FILE = os.getenv("BACKUP_FILE", "data/previous_version.txt")
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts._common import new_http
+
+EXIT_OK, EXIT_ROLLED_BACK, EXIT_ROLLBACK_FAILED = 0, 1, 2
+DEFAULT_VERSION = "v1"
+HISTORY_LIMIT_DEFAULT = 100
+
+
+def version_file() -> str:
+    return os.environ.get("VERSION_FILE", "data/current_version.txt")
+
+
+def backup_file() -> str:
+    return os.environ.get("BACKUP_FILE", "data/previous_version.txt")
+
+
+def history_file() -> str:
+    return os.environ.get("VERSION_HISTORY_FILE", "data/version_history.txt")
 
 
 def write_file(path: str, value: str) -> None:
+    """Atomic write: readers see the old or the new value, never a partial file."""
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w", encoding="utf-8") as file:
+    tmp = f"{path}.tmp"
+    with open(tmp, "w", encoding="utf-8") as file:
         file.write(value)
+    os.replace(tmp, path)
 
 
-def read_file(path: str, default=None):
+def read_file(path: str, default: Optional[str] = None) -> Optional[str]:
     if not os.path.exists(path):
         return default
-    with open(path, "r", encoding="utf-8") as file:
+    with open(path, encoding="utf-8") as file:
         return file.read().strip()
 
 
-def verify(url: str, expected_version: str) -> None:
-    response = requests.get(f"{url.rstrip('/')}/health", timeout=5)
-    response.raise_for_status()
-    result = response.json()
-    if result.get("status") != "UP":
-        raise RuntimeError("Application health check failed: status != UP")
-    if result.get("version") != expected_version:
-        raise RuntimeError(
-            f"Deployed version ({result.get('version')}) does not match expected ({expected_version})"
+def append_history(action: str, from_version: str, to_version: str, result: str) -> None:
+    """Bounded, append-style log of deploys and rollbacks (newest last)."""
+    limit = int(os.environ.get("VERSION_HISTORY_LIMIT", HISTORY_LIMIT_DEFAULT))
+    path = history_file()
+    lines: List[str] = []
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as file:
+            lines = [line.rstrip("\n") for line in file if line.strip()]
+    stamp = datetime.now(timezone.utc).isoformat()
+    lines.append(f"{stamp}\t{action}\t{from_version}->{to_version}\t{result}")
+    write_file(path, "\n".join(lines[-limit:]) + "\n")
+
+
+@dataclass
+class VerifyConfig:
+    retries: int = 3
+    delay: float = 0.5
+    timeout: float = 5.0
+
+    @classmethod
+    def from_env(cls) -> VerifyConfig:
+        return cls(
+            retries=int(os.environ.get("VERIFY_RETRIES", cls.retries)),
+            delay=float(os.environ.get("VERIFY_BACKOFF", cls.delay)),
+            timeout=float(os.environ.get("VERIFY_TIMEOUT", cls.timeout)),
         )
-    print("Verification successful:", result)
 
 
-def rollback(url: str | None = None) -> None:
-    previous = read_file(BACKUP_FILE)
+def check_once(http: Any, url: str, expected: str, timeout: float) -> Tuple[bool, str]:
+    try:
+        response = http.get(f"{url.rstrip('/')}/health", timeout=timeout)
+    except Exception as exc:
+        return False, f"health endpoint unreachable: {type(exc).__name__}"
+    if response.status_code != 200:
+        return False, f"health endpoint returned HTTP {response.status_code}"
+    try:
+        body = response.json()
+    except ValueError:
+        return False, "health endpoint returned non-JSON"
+    if body.get("status") != "UP":
+        return False, f"status is {body.get('status')!r}, expected 'UP'"
+    if body.get("version") != expected:
+        return False, f"version is {body.get('version')!r}, expected {expected!r}"
+    return True, f"status UP, version {expected}"
+
+
+def verify(
+    url: str,
+    expected: str,
+    config: Optional[VerifyConfig] = None,
+    http: Any = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Tuple[bool, str]:
+    """Retry with exponential backoff; a service may need a moment to come up."""
+    cfg = config or VerifyConfig.from_env()
+    client = http if http is not None else new_http()
+    reason = "not attempted"
+    attempts = max(1, cfg.retries + 1)
+    for attempt in range(1, attempts + 1):
+        ok, reason = check_once(client, url, expected, cfg.timeout)
+        if ok:
+            return True, reason
+        if attempt < attempts:
+            sleep(cfg.delay * (2 ** (attempt - 1)))
+    return False, f"{reason} (after {attempts} attempts)"
+
+
+def rollback(
+    url: Optional[str],
+    config: Optional[VerifyConfig] = None,
+    http: Any = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> int:
+    previous = read_file(backup_file())
+    current = read_file(version_file(), DEFAULT_VERSION) or DEFAULT_VERSION
     if previous is None:
-        raise RuntimeError("Previous version backup is unavailable")
-    write_file(VERSION_FILE, previous)
+        print("Rollback failed: no previous version backup is available")
+        append_history("rollback", current, "?", "FAILED: no backup")
+        return EXIT_ROLLBACK_FAILED
+    write_file(version_file(), previous)
     print(f"Restored previous version: {previous}")
     if url:
-        try:
-            verify(url, previous)
-        except Exception as exc:
-            print(f"Warning: Post-rollback health check could not confirm endpoint: {exc}")
+        ok, reason = verify(url, previous, config, http, sleep)
+        if not ok:
+            print(f"Rollback verification failed: {reason}")
+            append_history("rollback", current, previous, f"FAILED: {reason}")
+            return EXIT_ROLLBACK_FAILED
+        print(f"Rollback verified: {reason}")
+    append_history("rollback", current, previous, "SUCCESS")
+    return EXIT_OK
 
 
-def deploy(version: str, url: str) -> None:
-    previous = read_file(VERSION_FILE, "v1")
-    write_file(BACKUP_FILE, previous)
-    try:
-        write_file(VERSION_FILE, version)
-        verify(url, version)
-        print(f"Deployment successful: {version}")
-    except Exception:
-        print("Deployment verification failed. Initiating rollback...")
-        rollback(url)
-        raise
+def deploy(
+    version: str,
+    url: str,
+    config: Optional[VerifyConfig] = None,
+    http: Any = None,
+    sleep: Callable[[float], None] = time.sleep,
+) -> int:
+    previous = read_file(version_file(), DEFAULT_VERSION) or DEFAULT_VERSION
+    write_file(backup_file(), previous)
+    write_file(version_file(), version)
+    print(f"Deployed {version} (previous {previous}); verifying {url}/health")
+    ok, reason = verify(url, version, config, http, sleep)
+    if ok:
+        print(f"Deployment successful: {version} ({reason})")
+        append_history("deploy", previous, version, "SUCCESS")
+        return EXIT_OK
+    print(f"Deployment verification failed: {reason}. Initiating rollback...")
+    append_history("deploy", previous, version, f"VERIFICATION_FAILED: {reason}")
+    if rollback(url, config, http, sleep) == EXIT_OK:
+        return EXIT_ROLLED_BACK
+    return EXIT_ROLLBACK_FAILED
+
+
+def parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Deployment & Rollback Controller")
+    parser.add_argument("action", choices=["deploy", "rollback", "verify"])
+    parser.add_argument(
+        "--version",
+        default=None,
+        help="version to deploy (default v2) or verify (default: current)",
+    )
+    parser.add_argument("--url", default=os.environ.get("SAMPLE_APP_URL", "http://127.0.0.1:9000"))
+    parser.add_argument("--retries", type=int, help="verification retries (VERIFY_RETRIES)")
+    parser.add_argument("--backoff", type=float, help="first retry delay, s (VERIFY_BACKOFF)")
+    parser.add_argument("--timeout", type=float, help="per-request timeout, s (VERIFY_TIMEOUT)")
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = parse_args(argv)
+    cfg = VerifyConfig.from_env()
+    if args.retries is not None:
+        cfg.retries = args.retries
+    if args.backoff is not None:
+        cfg.delay = args.backoff
+    if args.timeout is not None:
+        cfg.timeout = args.timeout
+    if args.action == "deploy":
+        return deploy(args.version or "v2", args.url, cfg)
+    if args.action == "verify":
+        expected = args.version or read_file(version_file(), DEFAULT_VERSION) or DEFAULT_VERSION
+        ok, reason = verify(args.url, expected, cfg)
+        print(f"Verification {'passed' if ok else 'failed'}: {reason}")
+        return EXIT_OK if ok else 1
+    return rollback(args.url, cfg)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Deployment & Rollback Controller")
-    parser.add_argument("action", choices=["deploy", "rollback"])
-    parser.add_argument("--version", default="v2")
-    parser.add_argument("--url", default="http://127.0.0.1:9000")
-    args = parser.parse_args()
-
-    if args.action == "deploy":
-        deploy(args.version, args.url)
-    else:
-        rollback(args.url)
+    sys.exit(main())

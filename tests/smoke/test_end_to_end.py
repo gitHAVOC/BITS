@@ -1,0 +1,137 @@
+"""End-to-end smoke tests: real uvicorn processes on ephemeral ports.
+
+These are the ``expanded_smoke_tests`` check. They do not overlap with unit or integration
+tests: nothing here uses TestClient; everything goes over real HTTP between processes.
+"""
+
+from __future__ import annotations
+
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Dict, Iterator
+
+import httpx
+import pytest
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+def free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def start_service(module: str, env: Dict[str, str]) -> Iterator[str]:
+    port = free_port()
+    proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            f"{module}:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--log-level",
+            "warning",
+        ],
+        cwd=str(REPO),
+        env={**os.environ, **env},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    url = f"http://127.0.0.1:{port}"
+    deadline = time.time() + 20
+    while time.time() < deadline:
+        try:
+            if httpx.get(url + "/", timeout=1).status_code < 500:
+                break
+        except httpx.HTTPError:
+            time.sleep(0.1)
+    else:
+        proc.kill()
+        raise RuntimeError(f"{module} did not start: {proc.stdout.read() if proc.stdout else ''}")
+    try:
+        yield url
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+
+
+@pytest.fixture
+def sample_app(tmp_path: Path) -> Iterator[str]:
+    yield from start_service("sample_app.main", {"VERSION_FILE": os.environ["VERSION_FILE"]})
+
+
+@pytest.fixture
+def framework(tmp_path: Path) -> Iterator[str]:
+    yield from start_service("app.main", {"DB_PATH": os.environ["DB_PATH"]})
+
+
+def test_sample_app_root_and_health(sample_app: str) -> None:
+    root = httpx.get(sample_app + "/").json()
+    assert root == {"application": "Sample Application", "version": "v1"}
+    health = httpx.get(sample_app + "/health").json()
+    assert health == {"status": "UP", "version": "v1"}
+
+
+def test_framework_registers_change_over_http(framework: str) -> None:
+    assert httpx.get(framework + "/api/health").json()["status"] == "UP"
+    created = httpx.post(
+        framework + "/api/changes",
+        json={
+            "title": "Smoke change",
+            "description": "end to end smoke",
+            "impact": 95,
+            "complexity": 90,
+            "criticality": 95,
+            "history": 90,
+        },
+    ).json()
+    assert (created["risk_score"], created["risk_level"]) == (93.0, "HIGH")
+    policy = httpx.get(f"{framework}/api/changes/{created['change_id']}/policy").json()
+    assert policy["manual_approval_required"] is True
+
+
+def run_script(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, *args],
+        cwd=str(REPO),
+        text=True,
+        capture_output=True,
+        env=dict(os.environ),
+        timeout=60,
+    )
+
+
+def test_deploy_and_rollback_against_live_app(sample_app: str) -> None:
+    deployed = run_script("scripts/deploy.py", "deploy", "--version", "v2", "--url", sample_app)
+    assert deployed.returncode == 0, deployed.stdout + deployed.stderr
+    assert httpx.get(sample_app + "/health").json()["version"] == "v2"
+    rolled = run_script("scripts/deploy.py", "rollback", "--url", sample_app)
+    assert rolled.returncode == 0, rolled.stdout + rolled.stderr
+    assert httpx.get(sample_app + "/health").json()["version"] == "v1"
+
+
+def test_deploy_to_dead_target_rolls_back_cleanly(tmp_path: Path) -> None:
+    dead = f"http://127.0.0.1:{free_port()}"
+    result = run_script(
+        "scripts/deploy.py",
+        "deploy",
+        "--version",
+        "v2",
+        "--url",
+        dead,
+        "--retries",
+        "1",
+        "--backoff",
+        "0.05",
+    )
+    assert result.returncode == 2
+    assert "Traceback" not in result.stdout + result.stderr
