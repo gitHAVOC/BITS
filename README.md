@@ -102,16 +102,17 @@ make console-build            # then open http://127.0.0.1:8000/console
 make console-test             # typecheck + Vitest
 ```
 
-**Hosted copy:** <https://githavoc.github.io/> (published from the
-[`gitHAVOC.github.io`](https://github.com/gitHAVOC/gitHAVOC.github.io) repository; a copy built
-for `/BITS/` is also on this repository's `gh-pages` branch). GitHub Pages serves only the frontend, so
-the hosted console connects to a backend **you run locally**: start `make console-stack` (it
-allows the github.io origin through CORS), open the site, and the Connection page talks to
-`http://127.0.0.1:8000` (change it there for another host). Chrome may ask to let the site
-reach your local network; allow it. Safari blocks https pages from calling `http://127.0.0.1`,
-so use Chrome, Firefox or Edge there, or the backend-served copy at `/console`.
-`.github/workflows/pages.yml` republishes the site on every push to `main` that touches
-`frontend/` (or run it by hand from the Actions tab).
+**Hosted (no local setup):** the console is at <https://githavoc.github.io/> (built from
+`frontend/`, published in the [`gitHAVOC.github.io`](https://github.com/gitHAVOC/gitHAVOC.github.io)
+repository) and talks to the public demo API at <https://bits-api-siu2.onrender.com>, a Render
+web service built from this repository (`render.yaml`, started by `scripts/serve.py`, which runs
+the API and the sample deployment target in one container). The demo has no API keys, jobs on
+and rate-limited writes; its data resets on every redeploy, and the free plan sleeps when idle,
+so the first request can take about a minute and a HIGH validation (smoke suite) a few
+minutes. Render is not linked to GitHub with webhooks here, so redeploy after pushing from
+the Render dashboard (Manual Deploy). To point the console at a backend on your own machine,
+enter `http://127.0.0.1:8000` on its Connection page and run `make console-stack` (Chrome,
+Firefox or Edge; Safari blocks public pages from calling `127.0.0.1`).
 
 With authentication on (`make console-stack-auth`), create keys with
 `scripts/manage_keys.py` and add them on the console's Connection page (kept in memory
