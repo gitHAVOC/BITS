@@ -94,7 +94,7 @@ claims (exact 70.00 boundary, LOW happy path, HIGH blocked until approved, fault
 rolled back, defect detection by tier, tier raise invalidates results).
 
 ```bash
-make console-install          # once: npm ci in frontend/ (Node 18+)
+make console-install          # once: npm ci in frontend/ (Node 20.19+ or 22.12+)
 make console-stack            # terminal 1: API :8000 (JOBS_ENABLED=true, auth off) + sample app :9000
 make console-dev              # terminal 2: http://127.0.0.1:5173 (proxies /api to :8000)
 # or build once and let the API serve it:

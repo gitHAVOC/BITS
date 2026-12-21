@@ -70,7 +70,7 @@ BENCH_ARGS ?= --runs 30 --seed 42
 benchmark: $(PY)
 	$(PY) scripts/benchmark.py $(BENCH_ARGS)
 
-# --- Test console (frontend/: React + TypeScript + Vite; needs Node 18+) ---
+# --- Test console (frontend/: React + TypeScript + Vite; needs Node 20.19+ or 22.12+) ---
 console-install:
 	cd frontend && npm ci
 
