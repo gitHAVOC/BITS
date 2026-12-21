@@ -45,7 +45,7 @@ from app.risk import (
 
 __all__ = ["app", "calculate_risk", "get_policy", "initialize_db"]
 
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.0.0"
 
 
 @asynccontextmanager

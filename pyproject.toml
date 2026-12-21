@@ -1,6 +1,6 @@
 [project]
 name = "risk-based-change-validation"
-version = "1.2.0"
+version = "1.0.0"
 description = "Risk-Based Automated Framework for Software Change Validation and Deployment Verification"
 requires-python = ">=3.9"
 

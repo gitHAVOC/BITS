@@ -13,7 +13,7 @@ export function fakeFetch(routes: Record<string, Handler>, calls: { url: string;
 }
 
 export const CONFIG = {
-  version: "1.2.0", auth_enabled: false, jobs_enabled: true, sample_app_url: "http://127.0.0.1:9000",
+  version: "1.0.0", auth_enabled: false, jobs_enabled: true, sample_app_url: "http://127.0.0.1:9000",
   weights: { impact: 0.35, complexity: 0.25, criticality: 0.25, history: 0.15 },
   thresholds: { HIGH: 70, MEDIUM: 40 },
   policy: { LOW: ["unit_tests", "configuration_validation"], MEDIUM: [], HIGH: [] },
