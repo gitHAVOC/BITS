@@ -450,3 +450,37 @@ def test_console_jobs_run_the_real_scripts(tmp_path: Path) -> None:
     finally:
         api_gen.close()
         sample_gen.close()
+
+
+def test_cors_and_private_network_preflight_for_hosted_console(tmp_path: Path) -> None:
+    origin = "https://githavoc.github.io"
+    gen = start_service("app.main", {"DB_PATH": os.environ["DB_PATH"], "CORS_ORIGINS": origin})
+    api = next(gen)
+    try:
+        preflight = httpx.options(
+            api + "/api/config",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "x-api-key",
+                "Access-Control-Request-Private-Network": "true",
+            },
+        )
+        assert preflight.status_code == 200
+        assert preflight.headers["access-control-allow-origin"] == origin
+        assert preflight.headers["access-control-allow-private-network"] == "true"
+        assert "x-api-key" in preflight.headers["access-control-allow-headers"].lower()
+        simple = httpx.get(api + "/api/config", headers={"Origin": origin})
+        assert simple.headers["access-control-allow-origin"] == origin
+        other = httpx.options(
+            api + "/api/config",
+            headers={
+                "Origin": "https://evil.example",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Private-Network": "true",
+            },
+        )
+        assert "access-control-allow-private-network" not in other.headers
+        assert other.headers.get("access-control-allow-origin") != "https://evil.example"
+    finally:
+        gen.close()

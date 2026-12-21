@@ -92,6 +92,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 24px; outline: none; }
 .row.spread { justify-content: space-between; }
 .grow { flex: 1; display: flex; gap: 6px; align-items: center; }
 .grow input { flex: 1; }
+.grow-input { flex: 1; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; min-width: 0; }

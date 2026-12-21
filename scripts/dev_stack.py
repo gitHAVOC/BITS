@@ -22,6 +22,7 @@ from typing import List, Optional, Sequence
 import httpx
 
 REPO = Path(__file__).resolve().parent.parent
+DEFAULT_CORS = "https://githavoc.github.io,http://127.0.0.1:5173,http://localhost:5173"
 
 
 def wait_for(url: str, proc: subprocess.Popen, seconds: float = 30) -> None:
@@ -47,6 +48,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     sample_url = f"http://127.0.0.1:{args.sample_port}"
     env = {
         **os.environ,
+        # Origins allowed to call the API from a browser: the console on GitHub Pages and the
+        # Vite dev server. Override with CORS_ORIGINS.
+        "CORS_ORIGINS": os.environ.get("CORS_ORIGINS", DEFAULT_CORS),
         "AUTH_ENABLED": "true" if args.auth else "false",
         "JOBS_ENABLED": "true",
         "SAMPLE_APP_URL": sample_url,
@@ -76,6 +80,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"Framework API  {api}   (docs {api}/docs, dashboard {api}/dashboard)")
         print(f"Test console   {api}/console   (or npm run dev in frontend/ -> :5173)")
         print(f"Sample app     {sample_url}/health")
+        print(
+            "Hosted console https://githavoc.github.io/BITS/ "
+            f"(allowed origins: {env['CORS_ORIGINS']})"
+        )
         print(
             f"Auth {'ON: create keys with scripts/manage_keys.py' if args.auth else 'off'}; "
             "jobs on. Ctrl-C to stop."

@@ -12,7 +12,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:pages": "tsc --noEmit && vite build --mode pages --base=/BITS/ --outDir dist-pages"
   },
   "dependencies": {
     "react": "^18.3.1",

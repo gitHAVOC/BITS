@@ -74,6 +74,21 @@ if _cors:
         allow_headers=["X-API-Key", "Content-Type"],
     )
 
+    @app.middleware("http")
+    async def private_network_access(request: Request, call_next: Any) -> Any:
+        """Chrome's Private Network Access: a public https page (the console on GitHub
+        Pages) may call this API on 127.0.0.1 only if the preflight says so. Added after
+        CORSMiddleware, so it wraps it and can add the header to the preflight response."""
+        response = await call_next(request)
+        if (
+            request.method == "OPTIONS"
+            and request.headers.get("access-control-request-private-network") == "true"
+            and request.headers.get("origin") in _cors
+        ):
+            response.headers["Access-Control-Allow-Private-Network"] = "true"
+        return response
+
+
 # The test console (frontend/), once built with `npm run build`, is served at /console.
 if CONSOLE_DIR.is_dir():
     app.mount("/console/", StaticFiles(directory=str(CONSOLE_DIR), html=True), name="console")

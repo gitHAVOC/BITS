@@ -27,11 +27,22 @@ function detailOf(body: unknown, fallback: string): string {
 }
 
 export class Api {
-  constructor(private key: () => string | undefined, private fetcher: Fetch = fetch.bind(globalThis)) {}
+  constructor(
+    private key: () => string | undefined,
+    private fetcher: Fetch = fetch.bind(globalThis),
+    /** Backend origin, e.g. "http://127.0.0.1:8000"; "" means the page's own origin. */
+    readonly base: string = "",
+  ) {
+    this.base = base.replace(/\/+$/, "");
+  }
 
   /** A client that sends a different key (e.g. the approver's) for a few calls. */
   withKey(key: string | undefined): Api {
-    return new Api(() => key, this.fetcher);
+    return new Api(() => key, this.fetcher, this.base);
+  }
+
+  url(path: string): string {
+    return `${this.base}${path}`;
   }
 
   async request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
@@ -39,11 +50,18 @@ export class Api {
     const key = this.key();
     if (key) headers["X-API-Key"] = key;
     if (body !== undefined) headers["Content-Type"] = "application/json";
-    const res = await this.fetcher(path, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    let res: Response;
+    try {
+      res = await this.fetcher(this.url(path), {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (err) {
+      // Network failure, CORS refusal or a blocked private-network request.
+      throw new ApiError(0, `cannot reach the backend at ${this.base || "this site"} (${
+        err instanceof Error ? err.message : String(err)})`);
+    }
     const text = await res.text();
     let parsed: unknown = null;
     try {
@@ -107,6 +125,9 @@ export class Api {
 }
 
 export function errorText(err: unknown): string {
-  if (err instanceof ApiError) return err.detail ? `${err.status}: ${err.detail}` : `HTTP ${err.status}`;
+  if (err instanceof ApiError) {
+    if (err.status === 0) return err.detail;
+    return err.detail ? `${err.status}: ${err.detail}` : `HTTP ${err.status}`;
+  }
   return err instanceof Error ? err.message : String(err);
 }

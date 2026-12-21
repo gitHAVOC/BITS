@@ -4,7 +4,11 @@ import { useApp } from "../context";
 import { Card, ErrorNote, Status } from "../components/ui";
 
 export function ConnectionPage() {
-  const { api, config, configError, keys, activeKey, addKey, removeKey, setActive, apiUp, target } = useApp();
+  const { api, config, configError, keys, activeKey, addKey, removeKey, setActive, apiUp, target,
+          apiBase, setApiBase } = useApp();
+  const [baseDraft, setBaseDraft] = useState(apiBase);
+  const pageOrigin = window.location.origin;
+  const crossOrigin = apiBase !== "" && !apiBase.startsWith(pageOrigin);
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,6 +35,30 @@ export function ConnectionPage() {
       <h1>Connection</h1>
       <div className="grid two">
         <Card title="Backend">
+          <form className="row" onSubmit={(e) => { e.preventDefault(); setApiBase(baseDraft); }}>
+            <label htmlFor="api-base" className="sr-only">Backend URL</label>
+            <input id="api-base" className="grow-input" value={baseDraft} spellCheck={false}
+                   placeholder="same origin (served by the backend)"
+                   onChange={(e) => setBaseDraft(e.target.value)} />
+            <button type="submit">Connect</button>
+          </form>
+          <p className="muted small">Backend URL: {apiBase || "same origin"}. Leave empty when the backend
+            serves this page (<code>/console</code>).</p>
+          {configError && (
+            <div className="note">
+              <p><strong>Cannot reach the backend.</strong> This console is only the frontend; the
+                framework runs on your machine. Start it from the repository root:</p>
+              <pre className="log small">{crossOrigin
+                ? `CORS_ORIGINS=${pageOrigin} make console-stack`
+                : "make console-stack"}</pre>
+              {crossOrigin && <p className="small">The backend must allow this page's origin
+                (<code>{pageOrigin}</code>); <code>make console-stack</code> already allows
+                GitHub Pages and the Vite dev server. Chrome may ask to let this site reach
+                devices on your local network: allow it. Safari blocks https pages from calling
+                http://127.0.0.1; use Chrome, Firefox or Edge, or open <code>/console</code>
+                on the backend instead.</p>}
+            </div>
+          )}
           <dl className="facts">
             <dt>Framework API</dt>
             <dd>{apiUp === null ? "checking..." : apiUp ? <Status kind="good">reachable</Status> : <Status kind="bad">unreachable</Status>}</dd>

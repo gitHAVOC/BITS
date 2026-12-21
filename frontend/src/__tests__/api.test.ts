@@ -49,4 +49,18 @@ describe("Api client", () => {
     expect(job.exit_code).toBe(0);
     expect(seen).toEqual(["queued", "running", "running", "succeeded"]);
   });
+
+  it("prefixes a configured backend URL and explains network failures", async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const seen: string[] = [];
+    const recording = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      seen.push(String(input));
+      return fakeFetch({ "GET /api/health": () => ({ body: {} }) }, calls)(input, init);
+    }) as typeof fetch;
+    await new Api(() => undefined, recording, "http://127.0.0.1:8000/").health();
+    expect(seen).toEqual(["http://127.0.0.1:8000/api/health"]);
+    const offline = (async () => { throw new TypeError("Failed to fetch"); }) as typeof fetch;
+    await new Api(() => undefined, offline, "http://127.0.0.1:8000").health().catch((e) =>
+      expect(errorText(e)).toBe("cannot reach the backend at http://127.0.0.1:8000 (Failed to fetch)"));
+  });
 });

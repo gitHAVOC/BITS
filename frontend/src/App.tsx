@@ -17,16 +17,16 @@ const NAV = [
 
 export function App() {
   const route = useRoute();
-  const { needsKey, config, apiUp, activeKey, target } = useApp();
+  const { needsKey, config, configError, apiUp, activeKey, target, api } = useApp();
   const path = route.join("/");
 
   useEffect(() => {
-    if (needsKey && route[0] !== "connection") go("connection");
-  }, [needsKey, route]);
+    if ((needsKey || configError) && route[0] !== "connection") go("connection");
+  }, [needsKey, configError, route]);
 
   let page;
   if (route[0] === "connection") page = <ConnectionPage />;
-  else if (needsKey) page = <ConnectionPage />;
+  else if (needsKey || configError) page = <ConnectionPage />;
   else if (route[0] === "changes" && route[1] === "new") page = <NewChangePage />;
   else if (route[0] === "changes" && route[1] && /^\d+$/.test(route[1]))
     page = <ChangeWorkspace id={Number(route[1])} tab={route[2] ?? "overview"} />;
@@ -48,7 +48,7 @@ export function App() {
           {NAV.map(([p, label]) => (
             <a key={p} href={`#/${p}`} aria-current={current === p ? "page" : undefined}>{label}</a>
           ))}
-          <a href="/dashboard/" target="_blank" rel="noreferrer">Dashboard</a>
+          <a href={api.url("/dashboard/")} target="_blank" rel="noreferrer">Dashboard</a>
         </nav>
         <div className="pills" aria-label="Connection status">
           {apiUp === false ? <Status kind="bad">API down</Status> : <Status kind={apiUp ? "good" : "busy"}>API</Status>}
@@ -62,7 +62,7 @@ export function App() {
       </header>
       <main id="main" tabIndex={-1}>{page}</main>
       <footer className="footer">
-        Frontend for the Risk-Based Change Validation Framework (backend: FastAPI). <a href="/docs" target="_blank" rel="noreferrer">API docs</a>
+        Frontend for the Risk-Based Change Validation Framework (backend: FastAPI). <a href={api.url("/docs")} target="_blank" rel="noreferrer">API docs</a>
       </footer>
     </>
   );

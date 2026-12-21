@@ -27,3 +27,9 @@ Tests: backend before 303 (+1 skipped), after 326 (+1 skipped); frontend 12.
 
 ## Follow-up: dependency audit
 `npm ci` reported 6 advisories (3 critical, 3 moderate), all in development tooling (Vite dev server / esbuild, Vitest, `@vitest/mocker`, `tinypool`); none were in the shipped bundle, which contains only React. Upgraded to Vite 8, Vitest 5, `@vitejs/plugin-react` 6 and jsdom 31: `npm audit` now reports 0 vulnerabilities, the 12 frontend tests pass, and the build is 189 kB (58 kB gzip). Vite 8 needs Node 20.19+ or 22.12+ (declared in `engines`; CI uses Node 22).
+
+## Follow-up: hosting on GitHub Pages
+- Frontend: configurable backend URL (Connection page; default from `VITE_API_BASE`), clear message and start command when the backend is unreachable, links to `/docs` and `/dashboard` follow the backend URL; `npm run build:pages` (`base=/BITS/`).
+- Backend: `Access-Control-Allow-Private-Network` on preflights from allowed origins; `scripts/dev_stack.py` allows `https://githavoc.github.io` and the Vite dev server by default (`CORS_ORIGINS` overrides).
+- `.github/workflows/pages.yml` publishes `frontend/` to the `gh-pages` branch (D-044).
+- Tests: frontend 13 (new: base URL prefix and network-failure message); backend smoke test for CORS and the private-network preflight, including a disallowed origin.

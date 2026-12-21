@@ -102,6 +102,15 @@ make console-build            # then open http://127.0.0.1:8000/console
 make console-test             # typecheck + Vitest
 ```
 
+**Hosted copy:** <https://githavoc.github.io/BITS/>. GitHub Pages serves only the frontend, so
+the hosted console connects to a backend **you run locally**: start `make console-stack` (it
+allows the github.io origin through CORS), open the site, and the Connection page talks to
+`http://127.0.0.1:8000` (change it there for another host). Chrome may ask to let the site
+reach your local network; allow it. Safari blocks https pages from calling `http://127.0.0.1`,
+so use Chrome, Firefox or Edge there, or the backend-served copy at `/console`.
+`.github/workflows/pages.yml` republishes the site on every push to `main` that touches
+`frontend/` (or run it by hand from the Actions tab).
+
 With authentication on (`make console-stack-auth`), create keys with
 `scripts/manage_keys.py` and add them on the console's Connection page (kept in memory
 only). Add an approver key too so the HIGH scenario can approve.

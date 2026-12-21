@@ -23,6 +23,22 @@ interface AppState {
   target: TargetStatus | null;
   refreshStatus: () => void;
   needsKey: boolean;
+  apiBase: string;
+  setApiBase: (value: string) => void;
+}
+
+const BASE_STORAGE_KEY = "bits.apiBase";
+
+/** Same origin when served by the backend (/console); otherwise the build default
+ *  (VITE_API_BASE, e.g. http://127.0.0.1:8000 on GitHub Pages) or the user's choice. */
+function initialApiBase(): string {
+  try {
+    const saved = window.localStorage.getItem(BASE_STORAGE_KEY);
+    if (saved !== null) return saved;
+  } catch {
+    /* ignore */
+  }
+  return (import.meta.env.VITE_API_BASE ?? "").replace(/\/+$/, "");
 }
 
 const AppContext = createContext<AppState | null>(null);
@@ -36,17 +52,29 @@ export function AppProvider({ children, fetcher }: { children: ReactNode; fetche
   const [target, setTarget] = useState<TargetStatus | null>(null);
 
   const activeKey = keys.find((k) => k.key === activeKeyValue) ?? null;
-  const api = useMemo(() => new Api(() => activeKey?.key, fetcher), [activeKey?.key, fetcher]);
+  const [apiBase, setApiBaseState] = useState<string>(initialApiBase);
+  const setApiBase = (value: string) => {
+    const clean = value.trim().replace(/\/+$/, "");
+    setApiBaseState(clean);
+    try {
+      window.localStorage.setItem(BASE_STORAGE_KEY, clean); // a URL, never a key
+    } catch {
+      /* storage unavailable: keep it in memory */
+    }
+  };
+  const api = useMemo(() => new Api(() => activeKey?.key, fetcher, apiBase),
+    [activeKey?.key, fetcher, apiBase]);
   const approverApi = useMemo(() => {
     const approver = keys.find((k) => k.role === "approver") ?? keys.find((k) => k.role === "admin");
     return approver ? api.withKey(approver.key) : api;
   }, [keys, api]);
 
   useEffect(() => {
-    new Api(() => undefined, fetcher).config()
+    setConfig(null);
+    new Api(() => undefined, fetcher, apiBase).config()
       .then((c) => { setConfig(c); setConfigError(null); })
       .catch((e) => setConfigError(e instanceof Error ? e.message : String(e)));
-  }, [fetcher]);
+  }, [fetcher, apiBase]);
 
   const needsKey = Boolean(config?.auth_enabled) && !activeKey;
 
@@ -63,6 +91,7 @@ export function AppProvider({ children, fetcher }: { children: ReactNode; fetche
 
   const value: AppState = {
     api, approverApi, config, configError, keys, activeKey, apiUp, target, refreshStatus, needsKey,
+    apiBase, setApiBase,
     addKey: (k) => {
       setKeys((prev) => [...prev.filter((p) => p.key !== k.key), k]);
       setActiveKeyValue((current) => current ?? k.key);
