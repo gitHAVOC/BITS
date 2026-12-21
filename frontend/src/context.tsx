@@ -1,6 +1,6 @@
 // App-wide state: server config, the in-memory keyring, and status polling.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Api } from "./api";
+import { Api, errorText } from "./api";
 import type { Config, Role, TargetStatus } from "./types";
 
 export interface StoredKey {
@@ -73,7 +73,7 @@ export function AppProvider({ children, fetcher }: { children: ReactNode; fetche
     setConfig(null);
     new Api(() => undefined, fetcher, apiBase).config()
       .then((c) => { setConfig(c); setConfigError(null); })
-      .catch((e) => setConfigError(e instanceof Error ? e.message : String(e)));
+      .catch((e) => setConfigError(errorText(e)));
   }, [fetcher, apiBase]);
 
   const needsKey = Boolean(config?.auth_enabled) && !activeKey;

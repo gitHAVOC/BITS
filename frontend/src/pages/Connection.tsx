@@ -46,6 +46,12 @@ export function ConnectionPage() {
             serves this page (<code>/console</code>).</p>
           {configError && (
             <div className="note">
+              {crossOrigin && (
+                <p>
+                  <a className="button-link" href={`${apiBase}/console/`}>Open the console from my local backend</a>
+                  <span className="small"> Works in every browser (Safari included) once the backend runs.</span>
+                </p>
+              )}
               <p><strong>Cannot reach the backend.</strong> This console is only the frontend; the
                 framework runs on your machine. Start it from the repository root:</p>
               <pre className="log small">{crossOrigin

@@ -191,3 +191,6 @@ pre.log.small { max-height: 180px; }
   * { animation: none !important; transition: none !important; }
 }
 @media (forced-colors: active) { .tier::before, .bar, .meter-band { forced-color-adjust: none; border: 1px solid CanvasText; } }
+
+a.button-link { display: inline-block; background: var(--accent); color: var(--accent-ink); font-weight: 600;
+  padding: 8px 14px; border-radius: 8px; text-decoration: none; margin-right: 8px; }
