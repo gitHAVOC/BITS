@@ -49,6 +49,18 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.delenv("FAULT_MODE", raising=False)
     monkeypatch.delenv("FRAMEWORK_API_KEY", raising=False)
     monkeypatch.delenv("DEPLOY_ADAPTER", raising=False)
+    # Server settings a parent process may have set (the console's job runner, CI, a shell).
+    for name in (
+        "JOBS_ENABLED",
+        "JOBS_API_URL",
+        "SAMPLE_APP_URL",
+        "CORS_ORIGINS",
+        "VERIFY_RETRIES",
+        "VERIFY_BACKOFF",
+        "VERIFY_TIMEOUT",
+        "DEPLOY_ACTOR",
+    ):
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.delenv("ARTIFACT_ROOT", raising=False)
     # Development profile by default; tests/integration/test_auth.py turns auth on.
     monkeypatch.setenv("AUTH_ENABLED", "false")

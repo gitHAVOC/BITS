@@ -13,7 +13,7 @@ the pipeline.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt -r requirements-dev.txt  # or: make install
-pytest                                                   # expected: 303 passed, 1 skipped
+pytest                                                   # expected: 326 passed, 1 skipped
 ```
 
 Python 3.9 to 3.12 are supported (see `docs/DECISIONS.md` D-001).
@@ -82,6 +82,34 @@ python scripts/deploy.py verify --url http://127.0.0.1:9000
 python scripts/deploy.py rollback --url http://127.0.0.1:9000
 make run-flow                                        # all of the above in one go
 ```
+
+## Test console (frontend)
+
+The Python project is the **backend**. `frontend/` is a separate React + TypeScript app for
+testing the framework interactively: register changes with a live risk preview (computed by
+the backend's own engine), run the real `validate.py` and `deploy.py` as jobs, inject test
+defects and faulty releases, approve, check and override the gate, roll back, record pipeline
+runs, read the audit trail, and run six end-to-end **scenarios** that check the framework's
+claims (exact 70.00 boundary, LOW happy path, HIGH blocked until approved, faulty release
+rolled back, defect detection by tier, tier raise invalidates results).
+
+```bash
+make console-install          # once: npm ci in frontend/ (Node 18+)
+make console-stack            # terminal 1: API :8000 (JOBS_ENABLED=true, auth off) + sample app :9000
+make console-dev              # terminal 2: http://127.0.0.1:5173 (proxies /api to :8000)
+# or build once and let the API serve it:
+make console-build            # then open http://127.0.0.1:8000/console
+make console-test             # typecheck + Vitest
+```
+
+With authentication on (`make console-stack-auth`), create keys with
+`scripts/manage_keys.py` and add them on the console's Connection page (kept in memory
+only). Add an approver key too so the HIGH scenario can approve.
+
+**Jobs execute commands on the server**, so they are off unless the API runs with
+`JOBS_ENABLED=true`. Use them on a local or test machine only. Every job runs the script as
+the caller (with the caller's key), so results and audit events are attributed exactly as
+they would be from Jenkins.
 
 ## Dashboard
 
@@ -189,6 +217,10 @@ see `docs/IIS_STAGING.md`.
 | `VALIDATION_TIMEOUT` | `900` | `validate.py` |
 | `INJECT_FAILURE` | unset | `validate.py` (test-only) |
 | `FAULT_MODE` / `FAULT_SLOW_SECONDS` | unset / `6` | sample app |
+| `JOBS_ENABLED` | `false` | API: allow the console to run validate.py / deploy.py |
+| `JOBS_API_URL` | the API's own address | API: URL the job scripts call back |
+| `JOB_TIMEOUT` | `900` | API: seconds before a job is stopped |
+| `CORS_ORIGINS` | unset | API: comma-separated origins for a separately hosted console |
 
 See `.env.example`.
 

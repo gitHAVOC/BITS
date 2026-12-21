@@ -27,3 +27,7 @@ data/*.tmp
 results/*
 !results/.gitkeep
 artifacts/current
+
+# Frontend
+frontend/node_modules/
+frontend/dist/

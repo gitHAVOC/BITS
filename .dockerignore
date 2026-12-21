@@ -9,3 +9,4 @@ artifacts
 .ruff_cache
 .mypy_cache
 docs/*.docx
+frontend/node_modules

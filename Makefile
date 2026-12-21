@@ -8,7 +8,7 @@ include .env
 export
 endif
 
-.PHONY: help install test lint coverage docs format run-api run-api-dev run-sample run-flow benchmark benchmark-quick clean
+.PHONY: help install test lint coverage docs format console-install console-build console-test console-dev console-stack console-stack-auth run-api run-api-dev run-sample run-flow benchmark benchmark-quick clean
 
 help:
 	@echo "install     create $(VENV) and install runtime + dev dependencies"
@@ -24,6 +24,8 @@ help:
 	@echo "benchmark   Experiments A, B, C: 30 changes per tier, seed 42 (about an hour)"
 	@echo "            override with BENCH_ARGS='--runs 10 --seed 7'"
 	@echo "benchmark-quick  2 changes per tier (CI smoke, about 3 minutes)"
+	@echo "console-stack    API (jobs on, auth off) + sample app for the test console"
+	@echo "console-install / console-build / console-test / console-dev   frontend tasks"
 
 $(PY):
 	$(PYTHON) -m venv $(VENV)
@@ -67,6 +69,25 @@ BENCH_ARGS ?= --runs 30 --seed 42
 
 benchmark: $(PY)
 	$(PY) scripts/benchmark.py $(BENCH_ARGS)
+
+# --- Test console (frontend/: React + TypeScript + Vite; needs Node 18+) ---
+console-install:
+	cd frontend && npm ci
+
+console-build:
+	cd frontend && npm run build
+
+console-test:
+	cd frontend && npm run typecheck && npm test
+
+console-dev:
+	cd frontend && npm run dev
+
+console-stack: $(PY)
+	$(PY) scripts/dev_stack.py
+
+console-stack-auth: $(PY)
+	$(PY) scripts/dev_stack.py --auth
 
 benchmark-quick: $(PY)
 	$(PY) scripts/benchmark.py --quick
