@@ -13,7 +13,9 @@ COPY app ./app
 COPY sample_app ./sample_app
 COPY scripts ./scripts
 COPY tests ./tests
-COPY pytest.ini pyproject.toml ./
+COPY pytest.ini pyproject.toml change.json ./
+COPY docs/API.md docs/DATABASE.md ./docs/
+COPY results/full-n30-s42/ ./results/full-n30-s42/
 
 RUN useradd --create-home --uid 10001 bits && mkdir -p /data && chown bits /data
 USER bits

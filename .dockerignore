@@ -2,7 +2,8 @@
 venv
 .git
 data
-results
+results/*
+!results/full-n30-s42/
 artifacts
 **/__pycache__
 .pytest_cache

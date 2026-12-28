@@ -1,0 +1,333 @@
+{
+  "run_label": "bench-20261228T175146Z-s42",
+  "command": "python scripts/benchmark.py --extended --sample-only --runs 7 --seed 42 --fault-rate 0.29 --defect-rate 0.29 --out results/v2-s42",
+  "seed": 42,
+  "runs_per_tier": 7,
+  "experiments": [
+    "A",
+    "B",
+    "C"
+  ],
+  "defect_rate": 0.29,
+  "fault_rate": 0.29,
+  "verify_timeout_s": 1.0,
+  "verify_retries": 1,
+  "slow_fault_s": 2.0,
+  "defect_weights": {
+    "unit_tests": 0.35,
+    "configuration_validation": 0.1,
+    "dependency_validation": 0.15,
+    "integration_tests": 0.25,
+    "expanded_smoke_tests": 0.15
+  },
+  "tier_centres": {
+    "LOW": [
+      8.0,
+      42.0
+    ],
+    "MEDIUM": [
+      40.0,
+      68.0
+    ],
+    "HIGH": [
+      70.0,
+      96.0
+    ]
+  },
+  "factor_sd": 10.0,
+  "git_commit": "6ad517b0252939c34e575eb73612d67df6238a95",
+  "git_dirty": true,
+  "python": "3.12.14",
+  "platform": "Windows-10-10.0.19044-SP0",
+  "started_at": "2026-12-28T17:51:46.165620+00:00",
+  "finished_at": "2026-12-28T17:59:23.845333+00:00",
+  "wall_clock_s": 457.7,
+  "workload": [
+    {
+      "index": 0,
+      "tier": "MEDIUM",
+      "factors": [
+        52,
+        64,
+        47,
+        55
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v2"
+    },
+    {
+      "index": 1,
+      "tier": "HIGH",
+      "factors": [
+        66,
+        82,
+        95,
+        87
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v3"
+    },
+    {
+      "index": 2,
+      "tier": "HIGH",
+      "factors": [
+        81,
+        76,
+        79,
+        78
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v4"
+    },
+    {
+      "index": 3,
+      "tier": "LOW",
+      "factors": [
+        42,
+        32,
+        35,
+        31
+      ],
+      "defect": "configuration_validation",
+      "fault": null,
+      "version": "v5"
+    },
+    {
+      "index": 4,
+      "tier": "MEDIUM",
+      "factors": [
+        70,
+        59,
+        52,
+        68
+      ],
+      "defect": null,
+      "fault": "bad-health",
+      "version": "v6-fault-bad-health"
+    },
+    {
+      "index": 5,
+      "tier": "HIGH",
+      "factors": [
+        89,
+        82,
+        81,
+        76
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v7"
+    },
+    {
+      "index": 6,
+      "tier": "MEDIUM",
+      "factors": [
+        39,
+        49,
+        58,
+        38
+      ],
+      "defect": "unit_tests",
+      "fault": null,
+      "version": "v8"
+    },
+    {
+      "index": 7,
+      "tier": "LOW",
+      "factors": [
+        10,
+        26,
+        11,
+        25
+      ],
+      "defect": "unit_tests",
+      "fault": null,
+      "version": "v9"
+    },
+    {
+      "index": 8,
+      "tier": "MEDIUM",
+      "factors": [
+        40,
+        52,
+        43,
+        57
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v10"
+    },
+    {
+      "index": 9,
+      "tier": "HIGH",
+      "factors": [
+        90,
+        100,
+        96,
+        100
+      ],
+      "defect": "dependency_validation",
+      "fault": "crash",
+      "version": "v11-fault-crash"
+    },
+    {
+      "index": 10,
+      "tier": "MEDIUM",
+      "factors": [
+        52,
+        42,
+        54,
+        51
+      ],
+      "defect": "integration_tests",
+      "fault": "bad-version",
+      "version": "v12-fault-bad-version"
+    },
+    {
+      "index": 11,
+      "tier": "LOW",
+      "factors": [
+        18,
+        23,
+        13,
+        5
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v13"
+    },
+    {
+      "index": 12,
+      "tier": "HIGH",
+      "factors": [
+        74,
+        74,
+        74,
+        85
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v14"
+    },
+    {
+      "index": 13,
+      "tier": "HIGH",
+      "factors": [
+        73,
+        100,
+        90,
+        94
+      ],
+      "defect": "unit_tests",
+      "fault": "bad-health",
+      "version": "v15-fault-bad-health"
+    },
+    {
+      "index": 14,
+      "tier": "LOW",
+      "factors": [
+        0,
+        24,
+        32,
+        7
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v16"
+    },
+    {
+      "index": 15,
+      "tier": "MEDIUM",
+      "factors": [
+        55,
+        45,
+        44,
+        42
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v17"
+    },
+    {
+      "index": 16,
+      "tier": "LOW",
+      "factors": [
+        26,
+        9,
+        7,
+        43
+      ],
+      "defect": null,
+      "fault": "bad-version",
+      "version": "v18-fault-bad-version"
+    },
+    {
+      "index": 17,
+      "tier": "HIGH",
+      "factors": [
+        88,
+        100,
+        100,
+        100
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v19"
+    },
+    {
+      "index": 18,
+      "tier": "LOW",
+      "factors": [
+        30,
+        14,
+        6,
+        13
+      ],
+      "defect": null,
+      "fault": "slow",
+      "version": "v20-fault-slow"
+    },
+    {
+      "index": 19,
+      "tier": "MEDIUM",
+      "factors": [
+        36,
+        46,
+        50,
+        36
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v21"
+    },
+    {
+      "index": 20,
+      "tier": "LOW",
+      "factors": [
+        0,
+        0,
+        6,
+        15
+      ],
+      "defect": null,
+      "fault": null,
+      "version": "v22"
+    }
+  ],
+  "files": [
+    "evaluation.json",
+    "raw_runs.csv",
+    "summary.csv",
+    "timing.csv",
+    "comparison.csv",
+    "defects.csv",
+    "report.md",
+    "validation_time_by_tier.png",
+    "checks_executed.png",
+    "deployment_success_rate.png",
+    "rollback_counts.png"
+  ]
+}

@@ -99,3 +99,32 @@ def test_research_tables_and_measurements():
     assert "50.41" in report and "LOW" in report
     assert render.p_text("") == "n/a"
     assert benchmark.parse_args(["--extended", "--sample-only"]).extended
+
+
+def test_benchmark_summary(tmp_path):
+    import json
+
+    from scripts.study import summarize
+
+    (tmp_path / "manifest.json").write_text('{"seed":42}')
+    (tmp_path / "summary.csv").write_text(
+        "experiment,tier,runs,defects_detected,defects_injected,"
+        "rollback_successes,unhealthy_after_pipeline,avg_checks_executed\n"
+        "C,ALL,1,1,1,0,0,3\n"
+    )
+    row = {
+        "scenario": 1,
+        "experiment": "C",
+        "tier": "LOW",
+        "equal_weight_tier": "MEDIUM",
+        "coverage_pct": 100,
+        "unnecessary_pct": 0,
+        "registration_validation_overhead_ms": 11,
+        "failure_blocked": True,
+        "detection_ms": None,
+    }
+    (tmp_path / "evaluation.json").write_text(json.dumps([row]))
+    result = summarize(tmp_path)
+    assert result["reclassified"] == 1
+    assert result["results"][0]["detection"] is None
+    assert result["results"][0]["blocked"] == 1

@@ -1,0 +1,49 @@
+{
+  "seed": 42,
+  "scenarios": 21,
+  "reclassified": 0,
+  "results": [
+    {
+      "strategy": "A",
+      "coverage": 88.81,
+      "unnecessary": 30.71,
+      "blocked": 6,
+      "failed": 6,
+      "detection": null,
+      "overhead": 2294.45,
+      "detected": 6,
+      "injected": 6,
+      "rollbacks": 0,
+      "unhealthy": 3,
+      "checks": 4.14
+    },
+    {
+      "strategy": "B",
+      "coverage": 88.81,
+      "unnecessary": 20.24,
+      "blocked": 6,
+      "failed": 6,
+      "detection": null,
+      "overhead": 1790.3,
+      "detected": 6,
+      "injected": 6,
+      "rollbacks": 0,
+      "unhealthy": 3,
+      "checks": 3.57
+    },
+    {
+      "strategy": "C",
+      "coverage": 88.81,
+      "unnecessary": 20.24,
+      "blocked": 6,
+      "failed": 6,
+      "detection": 779.72,
+      "overhead": 1724.17,
+      "detected": 6,
+      "injected": 6,
+      "rollbacks": 3,
+      "unhealthy": 0,
+      "checks": 3.57
+    }
+  ]
+}

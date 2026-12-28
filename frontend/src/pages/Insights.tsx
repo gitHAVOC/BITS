@@ -1,3 +1,4 @@
+import study from "../study.json";
 import {useEffect,useState} from "react";
 import {useApp} from "../context";
 import {Card,ErrorNote,when} from "../components/ui";
@@ -22,9 +23,12 @@ export function Insights(){
   const {summary,runs,evaluation}=data;
   return <div className="stack">
     <div className="page-head"><h1>Pipeline history</h1>
-      <a download="validation-report.json" href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data,null,2))}>Download report</a></div>
+      <a download="validation-report.json" href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify({...data,study},null,2))}>Download report</a></div>
     <div className="fields">{Object.entries({Changes:summary.total_changes,"Recent pipelines":runs.length,"Experiment runs":evaluation.total_runs}).map(([k,v])=>
       <Card key={k}><span className="muted">{k}</span><strong className="metric">{String(v)}</strong></Card>)}</div>
+    <Card title="Local Jenkins demonstration">
+      <p>Archived staging runs · <a href="https://github.com/gitHAVOC/BITS/blob/main/docs/jenkins/build-3.json">Build 3 passed</a> · <a href="https://github.com/gitHAVOC/BITS/blob/main/docs/jenkins/build-4.json">Build 4 rolled back after a simulated crash</a></p>
+    </Card>
     <Card title="Latest 100 pipeline runs">
       {!runs.length?<p>No pipelines recorded. Console jobs are listed under Target &amp; jobs.</p>:
       <div className="scroll"><table><thead><tr>{["Change","Recorded","Build","Approval","Deployment","Verification","Rollback","Duration","Evidence"].map(h=><th key={h}>{h}</th>)}</tr></thead>
@@ -32,7 +36,21 @@ export function Insights(){
         <td>{r.build_status}</td><td>{r.approval_status}</td><td>{r.deployment_status}</td><td>{r.verification_status}</td>
         <td>{r.rollback_status}</td><td>{r.duration_ms??"—"} ms</td><td>{r.details}</td></tr>)}</tbody></table></div>}
     </Card>
-    <Card title="Experimental evaluation">
+    <Card title="Controlled study · 21 changes, 63 runs">
+      <p className="muted">Recorded sample application benchmark · seed {study.seed}. These results are independent of the connected database.</p>
+      <div className="scroll"><table>
+        <thead><tr>{["Strategy","Checks","Coverage","Unnecessary","Defects caught","Failed runs blocked","Detection time","Overhead","Rollbacks","Unhealthy"].map(h=><th key={h}>{h}</th>)}</tr></thead>
+        <tbody>{study.results.map(r=><tr key={r.strategy}>
+          <td>{r.strategy==="A"?"Fixed checklist":r.strategy==="B"?"Risk-based":"Risk + verification"}</td>
+          <td>{r.checks}</td><td>{r.coverage}%</td><td>{r.unnecessary}%</td>
+          <td>{r.detected}/{r.injected}</td><td>{r.blocked}/{r.failed}</td>
+          <td>{r.detection===null?"—":r.detection+" ms"}</td><td>{r.overhead} ms</td>
+          <td>{r.rollbacks}</td><td>{r.unhealthy}</td></tr>)}</tbody>
+      </table></div>
+      <p>Equal weights changed the tier of {study.reclassified} of {study.scenarios} scenarios.</p>
+      <a href="https://github.com/gitHAVOC/BITS/tree/main/results/v2-s42" target="_blank" rel="noreferrer">Study data and method ↗</a>
+    </Card>
+    <Card title="Connected experiments">
       {!evaluation.total_runs&&<p>No experiments in this database.</p>}
       {Object.entries(evaluation.experiments).map(([k,v])=><details key={k}><summary>{k} · {v.overall.runs} runs</summary>
         <dl className="facts">{Object.entries(v.overall).map(([name,value])=><div key={name}><dt>{name.replace(/_/g," ")}</dt><dd>{value??"—"}</dd></div>)}</dl></details>)}

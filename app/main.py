@@ -551,7 +551,9 @@ def target_status() -> dict:
             result["status"], result["version"] = body.get("status"), body.get("version")
     except httpx.HTTPError as exc:
         result["error"] = type(exc).__name__
-    result["deployed_version"] = read_file(version_file(), "v1")
+    root = os.getenv("ARTIFACT_ROOT")
+    marker = str(Path(root) / "current" / "VERSION") if root else version_file()
+    result["deployed_version"] = read_file(marker, "v1")
     history_path = os.environ.get("VERSION_HISTORY_FILE", "data/version_history.txt")
     lines: list = []
     if os.path.exists(history_path):

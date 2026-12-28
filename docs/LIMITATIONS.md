@@ -22,11 +22,8 @@ What remains simplified in this prototype, and what a production version would c
   as `on_behalf_of`; true per-person identity needs SSO.
 
 ## Deployment
-* **Simulated deployments.** The default and artifact adapters switch a version marker for one
-  sample service on the same host. The IIS adapter is unit tested with a fake command runner;
-  a real IIS round trip has **not** been run (`docs/IIS_STAGING.md`).
-* **Verification is a single health/version probe.** No smoke traffic, metrics, error-rate
-  or latency analysis, and no canary or blue-green rollout.
+* **Staging.** The local adapter switches a version marker. The artifact adapter releases the storefront and catalogue on a running host. IIS remains an optional external integration.
+* **Verification.** The sample probes cover health, version, storefront and one order calculation. Browser rendering and load testing are outside these probes.
 * **Rollback depth is one step.** The local adapter keeps one backup; the artifact and IIS
   adapters remember one previous release.
 
@@ -34,9 +31,8 @@ What remains simplified in this prototype, and what a production version would c
 * **Checks validate this repository.** Every change runs the same real test suites; the cost
   and outcome of a check do not depend on the change's content.
 * **Risk factors are entered by hand.** Impact, complexity, criticality and history are inputs,
-  not derived from code metrics, ownership or incident history. The weights (35/25/25/15) and
-  thresholds (40/70) are fixed by the specification, not calibrated.
-* **Policy is fixed per tier.** No per-component policies or adaptive check selection.
+  not derived from code metrics, ownership or incident history. Administrators may revise the default weights, thresholds and additive change-type rules. There is no calibration against production incidents.
+* **Test selection.** Tier minimums are fixed. Type-specific rules select from the existing suites.
 
 ## Evaluation
 * **Synthetic workload.** Factor distributions, defect locations and fault modes are assumed
@@ -49,5 +45,4 @@ What remains simplified in this prototype, and what a production version would c
 ## Tooling
 * **Python 3.9 locally.** The code targets 3.9 to 3.12; the CI matrix covers 3.11 and 3.12,
   and local work used 3.9 (D-001).
-* **Jenkinsfile not executed here.** No Jenkins or Docker was available; it was reviewed
-  manually and every script it calls is tested.
+* **Jenkins.** V2 was exercised on local Windows staging using the artifact adapter. See [the v2 guide](V2.md).

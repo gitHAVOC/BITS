@@ -47,7 +47,7 @@ export function App() {
         Skip to content
       </a>
       <header className="topbar">
-        <div className="brand"><span className="brand-mark" aria-hidden="true" />Change Validation Test Console</div>
+        <div className="brand"><span className="brand-mark" aria-hidden="true" />Change Validation · v2</div>
         <nav aria-label="Main">
           <a href="#/changes" aria-current={!dashboard ? "page" : undefined}>Changes</a>
           <a href="#/dashboard" aria-current={dashboard ? "page" : undefined}>Dashboard</a>

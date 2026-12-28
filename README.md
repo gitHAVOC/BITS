@@ -8,6 +8,12 @@ formula, maps the tier to a validation policy, runs only the checks that tier re
 verifies deployments over HTTP and rolls back automatically on failure. Jenkins orchestrates
 the pipeline.
 
+## Version 2
+
+[Configuration, Jenkins staging, evidence and the 63-run study](docs/V2.md) · [Live console](https://githavoc.github.io/) · [V1 source backup](https://github.com/gitHAVOC/BITS/tree/backup/v1-6ad517b)
+
+The v2 policy combines risk tier and change type. Historical results and phase notes below describe v1 where indicated. Use the v2 guide for current staging instructions.
+
 ## Quick start
 
 ```bash

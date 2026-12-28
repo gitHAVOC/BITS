@@ -13,6 +13,7 @@ export function PolicyPage() {
   const [draft,setDraft] = useState<Rules>();
   const [error,setError] = useState<string|null>(null);
   const [busy,setBusy] = useState(false);
+  const [kind,setKind]=useState('Database');
   const [refresh,setRefresh] = useState(0);
   useEffect(()=>{
     let cancelled=false;
@@ -27,6 +28,9 @@ export function PolicyPage() {
   const total=Object.values(draft.weights).reduce((a,b)=>a+b,0);
   const valid=total===100 && draft.thresholds.MEDIUM>0 && draft.thresholds.HIGH>draft.thresholds.MEDIUM;
   const checks=(config?.check_names??[]).filter(c=>c!=="manual_approval");
+  const score = (60*draft.weights.impact + 50*draft.weights.complexity + 50*draft.weights.criticality + 40*draft.weights.history)/100;
+  const tier = score>=draft.thresholds.HIGH?"HIGH":score>=draft.thresholds.MEDIUM?"MEDIUM":"LOW";
+  const selected = new Set([...(config?.policy[tier]??[]),...(draft.rules[kind]??[])]);
   return <form className="stack" onSubmit={async e=>{
     e.preventDefault();setBusy(true);
     try {await api.post("/api/settings",draft);setRefresh(n=>n+1)}
@@ -49,6 +53,11 @@ export function PolicyPage() {
           {checks.map(c=><td key={c}><input type="checkbox" aria-label={kind+" "+c} checked={list.includes(c)}
             onChange={e=>setDraft({...draft,rules:{...draft.rules,[kind]:e.target.checked?[...list,c]:list.filter(x=>x!==c)}})}/></td>)}</tr>)}</tbody></table></div>
     </Card>
+    {valid&&<Card title="Preview a change">
+      <div className="page-head"><label>Example type <select value={kind} onChange={e=>setKind(e.target.value)}>{Object.keys(draft.rules).map(k=><option key={k}>{k}</option>)}</select></label><strong className="metric">{score.toFixed(2)} · {tier}</strong></div>
+      <p className="muted">Impact 60 · Complexity 50 · Criticality 50 · History 40</p>
+      <p>{[...selected].map(c=>c.replace(/_/g," ")).join(" · ")}</p>
+    </Card>}
     <ErrorNote error={error}/>
     {settings.editable&&<button className="primary" disabled={!valid||busy}>Publish policy</button>}
     <Card title="Revision history">{settings.history.length===0&&<p>Using the original policy.</p>}

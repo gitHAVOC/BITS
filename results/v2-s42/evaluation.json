@@ -1,0 +1,1505 @@
+[
+  {
+    "experiment": "A",
+    "scenario": 0,
+    "change_type": "General",
+    "environment": "Testing",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 60.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2319.42
+  },
+  {
+    "experiment": "B",
+    "scenario": 0,
+    "change_type": "General",
+    "environment": "Testing",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 50.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1660.94
+  },
+  {
+    "experiment": "C",
+    "scenario": 0,
+    "change_type": "General",
+    "environment": "Testing",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 50.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1700.75
+  },
+  {
+    "experiment": "A",
+    "scenario": 1,
+    "change_type": "Feature",
+    "environment": "Staging",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "expanded_smoke_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2591.13
+  },
+  {
+    "experiment": "B",
+    "scenario": 1,
+    "change_type": "Feature",
+    "environment": "Staging",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "expanded_smoke_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2084.47
+  },
+  {
+    "experiment": "C",
+    "scenario": 1,
+    "change_type": "Feature",
+    "environment": "Staging",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "expanded_smoke_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2201.41
+  },
+  {
+    "experiment": "A",
+    "scenario": 2,
+    "change_type": "Bug fix",
+    "environment": "Development",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2161.03
+  },
+  {
+    "experiment": "B",
+    "scenario": 2,
+    "change_type": "Bug fix",
+    "environment": "Development",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1786.87
+  },
+  {
+    "experiment": "C",
+    "scenario": 2,
+    "change_type": "Bug fix",
+    "environment": "Development",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1907.3
+  },
+  {
+    "experiment": "A",
+    "scenario": 3,
+    "change_type": "Configuration",
+    "environment": "Testing",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2096.07
+  },
+  {
+    "experiment": "B",
+    "scenario": 3,
+    "change_type": "Configuration",
+    "environment": "Testing",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 720.98
+  },
+  {
+    "experiment": "C",
+    "scenario": 3,
+    "change_type": "Configuration",
+    "environment": "Testing",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 792.62
+  },
+  {
+    "experiment": "A",
+    "scenario": 4,
+    "change_type": "Database",
+    "environment": "Staging",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2205.24
+  },
+  {
+    "experiment": "B",
+    "scenario": 4,
+    "change_type": "Database",
+    "environment": "Staging",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 25.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1492.51
+  },
+  {
+    "experiment": "C",
+    "scenario": 4,
+    "change_type": "Database",
+    "environment": "Staging",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 25.0,
+    "failure_blocked": null,
+    "detection_ms": 104.94,
+    "registration_validation_overhead_ms": 1485.46
+  },
+  {
+    "experiment": "A",
+    "scenario": 5,
+    "change_type": "Dependency",
+    "environment": "Development",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1772.54
+  },
+  {
+    "experiment": "B",
+    "scenario": 5,
+    "change_type": "Dependency",
+    "environment": "Development",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1998.98
+  },
+  {
+    "experiment": "C",
+    "scenario": 5,
+    "change_type": "Dependency",
+    "environment": "Development",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1790.97
+  },
+  {
+    "experiment": "A",
+    "scenario": 6,
+    "change_type": "Security",
+    "environment": "Testing",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "unit_tests"
+    ],
+    "coverage_pct": 20.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1990.6
+  },
+  {
+    "experiment": "B",
+    "scenario": 6,
+    "change_type": "Security",
+    "environment": "Testing",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "unit_tests"
+    ],
+    "coverage_pct": 20.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1672.49
+  },
+  {
+    "experiment": "C",
+    "scenario": 6,
+    "change_type": "Security",
+    "environment": "Testing",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "unit_tests"
+    ],
+    "coverage_pct": 20.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1459.55
+  },
+  {
+    "experiment": "A",
+    "scenario": 7,
+    "change_type": "General",
+    "environment": "Staging",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "unit_tests"
+    ],
+    "coverage_pct": 50.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1829.47
+  },
+  {
+    "experiment": "B",
+    "scenario": 7,
+    "change_type": "General",
+    "environment": "Staging",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "unit_tests"
+    ],
+    "coverage_pct": 50.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 797.49
+  },
+  {
+    "experiment": "C",
+    "scenario": 7,
+    "change_type": "General",
+    "environment": "Staging",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "unit_tests"
+    ],
+    "coverage_pct": 50.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 752.35
+  },
+  {
+    "experiment": "A",
+    "scenario": 8,
+    "change_type": "Feature",
+    "environment": "Development",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "expanded_smoke_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2522.17
+  },
+  {
+    "experiment": "B",
+    "scenario": 8,
+    "change_type": "Feature",
+    "environment": "Development",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "expanded_smoke_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1705.07
+  },
+  {
+    "experiment": "C",
+    "scenario": 8,
+    "change_type": "Feature",
+    "environment": "Development",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "expanded_smoke_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2761.68
+  },
+  {
+    "experiment": "A",
+    "scenario": 9,
+    "change_type": "Bug fix",
+    "environment": "Testing",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "unit_tests"
+    ],
+    "coverage_pct": 75.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2787.95
+  },
+  {
+    "experiment": "B",
+    "scenario": 9,
+    "change_type": "Bug fix",
+    "environment": "Testing",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "unit_tests"
+    ],
+    "coverage_pct": 75.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2865.35
+  },
+  {
+    "experiment": "C",
+    "scenario": 9,
+    "change_type": "Bug fix",
+    "environment": "Testing",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "unit_tests"
+    ],
+    "coverage_pct": 75.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1550.96
+  },
+  {
+    "experiment": "A",
+    "scenario": 10,
+    "change_type": "Configuration",
+    "environment": "Staging",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 25.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 4269.32
+  },
+  {
+    "experiment": "B",
+    "scenario": 10,
+    "change_type": "Configuration",
+    "environment": "Staging",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 25.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2299.57
+  },
+  {
+    "experiment": "C",
+    "scenario": 10,
+    "change_type": "Configuration",
+    "environment": "Staging",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 25.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1313.17
+  },
+  {
+    "experiment": "A",
+    "scenario": 11,
+    "change_type": "Database",
+    "environment": "Development",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1424.2
+  },
+  {
+    "experiment": "B",
+    "scenario": 11,
+    "change_type": "Database",
+    "environment": "Development",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 829.73
+  },
+  {
+    "experiment": "C",
+    "scenario": 11,
+    "change_type": "Database",
+    "environment": "Development",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 794.93
+  },
+  {
+    "experiment": "A",
+    "scenario": 12,
+    "change_type": "Dependency",
+    "environment": "Testing",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1390.74
+  },
+  {
+    "experiment": "B",
+    "scenario": 12,
+    "change_type": "Dependency",
+    "environment": "Testing",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1413.98
+  },
+  {
+    "experiment": "C",
+    "scenario": 12,
+    "change_type": "Dependency",
+    "environment": "Testing",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1113.49
+  },
+  {
+    "experiment": "A",
+    "scenario": 13,
+    "change_type": "Security",
+    "environment": "Staging",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "unit_tests"
+    ],
+    "coverage_pct": 20.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1536.1
+  },
+  {
+    "experiment": "B",
+    "scenario": 13,
+    "change_type": "Security",
+    "environment": "Staging",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "unit_tests"
+    ],
+    "coverage_pct": 20.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1075.42
+  },
+  {
+    "experiment": "C",
+    "scenario": 13,
+    "change_type": "Security",
+    "environment": "Staging",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "unit_tests"
+    ],
+    "coverage_pct": 20.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": true,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1184.42
+  },
+  {
+    "experiment": "A",
+    "scenario": 14,
+    "change_type": "General",
+    "environment": "Development",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 60.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1189.85
+  },
+  {
+    "experiment": "B",
+    "scenario": 14,
+    "change_type": "General",
+    "environment": "Development",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 797.2
+  },
+  {
+    "experiment": "C",
+    "scenario": 14,
+    "change_type": "General",
+    "environment": "Development",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 3655.53
+  },
+  {
+    "experiment": "A",
+    "scenario": 15,
+    "change_type": "Feature",
+    "environment": "Testing",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "expanded_smoke_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 4229.87
+  },
+  {
+    "experiment": "B",
+    "scenario": 15,
+    "change_type": "Feature",
+    "environment": "Testing",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "expanded_smoke_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 5039.96
+  },
+  {
+    "experiment": "C",
+    "scenario": 15,
+    "change_type": "Feature",
+    "environment": "Testing",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "expanded_smoke_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1814.87
+  },
+  {
+    "experiment": "A",
+    "scenario": 16,
+    "change_type": "Bug fix",
+    "environment": "Staging",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2532.78
+  },
+  {
+    "experiment": "B",
+    "scenario": 16,
+    "change_type": "Bug fix",
+    "environment": "Staging",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1361.76
+  },
+  {
+    "experiment": "C",
+    "scenario": 16,
+    "change_type": "Bug fix",
+    "environment": "Staging",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": null,
+    "detection_ms": 105.14,
+    "registration_validation_overhead_ms": 2532.92
+  },
+  {
+    "experiment": "A",
+    "scenario": 17,
+    "change_type": "Configuration",
+    "environment": "Development",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 60.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2339.43
+  },
+  {
+    "experiment": "B",
+    "scenario": 17,
+    "change_type": "Configuration",
+    "environment": "Development",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 60.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1395.26
+  },
+  {
+    "experiment": "C",
+    "scenario": 17,
+    "change_type": "Configuration",
+    "environment": "Development",
+    "tier": "HIGH",
+    "equal_weight_tier": "HIGH",
+    "applicable": [
+      "configuration_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 60.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1493.66
+  },
+  {
+    "experiment": "A",
+    "scenario": 18,
+    "change_type": "Database",
+    "environment": "Testing",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1921.33
+  },
+  {
+    "experiment": "B",
+    "scenario": 18,
+    "change_type": "Database",
+    "environment": "Testing",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1354.56
+  },
+  {
+    "experiment": "C",
+    "scenario": 18,
+    "change_type": "Database",
+    "environment": "Testing",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": null,
+    "detection_ms": 2129.09,
+    "registration_validation_overhead_ms": 1695.0
+  },
+  {
+    "experiment": "A",
+    "scenario": 19,
+    "change_type": "Dependency",
+    "environment": "Staging",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 40.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1631.46
+  },
+  {
+    "experiment": "B",
+    "scenario": 19,
+    "change_type": "Dependency",
+    "environment": "Staging",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 25.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1901.21
+  },
+  {
+    "experiment": "C",
+    "scenario": 19,
+    "change_type": "Dependency",
+    "environment": "Staging",
+    "tier": "MEDIUM",
+    "equal_weight_tier": "MEDIUM",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 25.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 1725.37
+  },
+  {
+    "experiment": "A",
+    "scenario": 20,
+    "change_type": "Security",
+    "environment": "Development",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 3442.77
+  },
+  {
+    "experiment": "B",
+    "scenario": 20,
+    "change_type": "Security",
+    "environment": "Development",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 3342.51
+  },
+  {
+    "experiment": "C",
+    "scenario": 20,
+    "change_type": "Security",
+    "environment": "Development",
+    "tier": "LOW",
+    "equal_weight_tier": "LOW",
+    "applicable": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "executed": [
+      "configuration_validation",
+      "dependency_validation",
+      "expanded_smoke_tests",
+      "integration_tests",
+      "unit_tests"
+    ],
+    "coverage_pct": 100.0,
+    "unnecessary_pct": 0.0,
+    "failure_blocked": null,
+    "detection_ms": null,
+    "registration_validation_overhead_ms": 2481.16
+  }
+]

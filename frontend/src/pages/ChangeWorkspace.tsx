@@ -229,7 +229,7 @@ function ValidateTab({ data, reload }: TabProps) {
         <fieldset>
           <legend>Mode</legend>
           <label><input type="radio" name="mode" checked={mode === "risk-based"} onChange={() => setMode("risk-based")} />
-            {" "}Risk-based: only the {change.risk_level} checks ({policyChecks.filter((c) => c !== "manual_approval").length})</label>
+            {" "}Risk-based: {change.risk_level} plus change type requirements ({policyChecks.filter((c) => c !== "manual_approval").length})</label>
           <label><input type="radio" name="mode" checked={mode === "conventional"} onChange={() => setMode("conventional")} />
             {" "}Conventional: all checks (Experiment A baseline)</label>
         </fieldset>

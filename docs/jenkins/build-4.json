@@ -1,0 +1,186 @@
+{
+  "change": {
+    "id": 2,
+    "title": "Update the staging order calculator",
+    "description": "5045104d15a47898b7d552e3c296a4edd1520b59 Verify Windows staging junctions, Jenkins evidence and research report reproducibility\nRelease the reviewed sample storefront and price catalogue.",
+    "impact": 20,
+    "complexity": 20,
+    "criticality": 20,
+    "history": 20,
+    "risk_score": 20.0,
+    "risk_level": "LOW",
+    "created_at": "2026-12-28T23:31:32.464514+05:30",
+    "change_type": "Configuration",
+    "environment": "Staging",
+    "component": "Order calculator",
+    "policy_json": "{\"revision\": 0, \"weights\": {\"impact\": 35, \"complexity\": 25, \"criticality\": 25, \"history\": 15}, \"thresholds\": {\"HIGH\": 70, \"MEDIUM\": 40}, \"rules\": {\"General\": [], \"Feature\": [\"expanded_smoke_tests\"], \"Bug fix\": [\"integration_tests\"], \"Configuration\": [\"configuration_validation\"], \"Database\": [\"integration_tests\"], \"Dependency\": [\"dependency_validation\"], \"Security\": [\"dependency_validation\", \"integration_tests\", \"expanded_smoke_tests\"]}}"
+  },
+  "breakdown": {
+    "factors": {
+      "impact": 20,
+      "complexity": 20,
+      "criticality": 20,
+      "history": 20
+    },
+    "weights": {
+      "impact": 0.35,
+      "complexity": 0.25,
+      "criticality": 0.25,
+      "history": 0.15
+    },
+    "contributions": {
+      "impact": 7.0,
+      "complexity": 5.0,
+      "criticality": 5.0,
+      "history": 3.0
+    },
+    "risk_score": 20.0,
+    "risk_level": "LOW",
+    "thresholds": {
+      "HIGH": 70,
+      "MEDIUM": 40
+    },
+    "policy": {
+      "risk_level": "LOW",
+      "required_checks": [
+        "unit_tests",
+        "configuration_validation"
+      ],
+      "manual_approval_required": false,
+      "reasons": {
+        "unit_tests": "Mandatory for LOW",
+        "configuration_validation": "Mandatory for LOW",
+        "dependency_validation": "Skipped for LOW / Configuration",
+        "integration_tests": "Skipped for LOW / Configuration",
+        "expanded_smoke_tests": "Skipped for LOW / Configuration",
+        "manual_approval": "Skipped for LOW / Configuration"
+      },
+      "revision": 0
+    }
+  },
+  "policy": {
+    "risk_level": "LOW",
+    "required_checks": [
+      "unit_tests",
+      "configuration_validation"
+    ],
+    "manual_approval_required": false,
+    "reasons": {
+      "unit_tests": "Mandatory for LOW",
+      "configuration_validation": "Mandatory for LOW",
+      "dependency_validation": "Skipped for LOW / Configuration",
+      "integration_tests": "Skipped for LOW / Configuration",
+      "expanded_smoke_tests": "Skipped for LOW / Configuration",
+      "manual_approval": "Skipped for LOW / Configuration"
+    },
+    "revision": 0
+  },
+  "validation-runs": [
+    {
+      "id": 4,
+      "change_id": 2,
+      "check_name": "configuration_validation",
+      "status": "PASSED",
+      "evidence": "",
+      "created_at": "2026-12-28T23:31:56.506109+05:30",
+      "invalidated_at": null,
+      "duration_ms": 200,
+      "mode": "risk-based",
+      "run_id": "7387830a3b13487381e90717a2d9ae8d"
+    },
+    {
+      "id": 3,
+      "change_id": 2,
+      "check_name": "unit_tests",
+      "status": "PASSED",
+      "evidence": "platform win32 -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0\ncollected 334 items / 221 deselected / 113 selected\n========== 112 passed, 1 skipped, 221 deselected, 1 warning in 4.54s ==========",
+      "created_at": "2026-12-28T23:31:56.18393+05:30",
+      "invalidated_at": null,
+      "duration_ms": 5915,
+      "mode": "risk-based",
+      "run_id": "7387830a3b13487381e90717a2d9ae8d"
+    }
+  ],
+  "gate": {
+    "change_id": 2,
+    "allowed": true,
+    "risk_level": "LOW",
+    "required": [
+      "unit_tests",
+      "configuration_validation"
+    ],
+    "passed": [
+      "unit_tests",
+      "configuration_validation"
+    ],
+    "failed": [],
+    "missing": [],
+    "approval_required": false,
+    "approval": null,
+    "reasons": []
+  },
+  "pipeline-runs": [
+    {
+      "id": 2,
+      "change_id": 2,
+      "build_status": "FAILED",
+      "approval_status": "NOT_REQUIRED",
+      "deployment_status": "FAILED",
+      "verification_status": "FAILED",
+      "rollback_status": "SUCCESS",
+      "details": "Jenkins build 4: FAILURE",
+      "created_at": "2026-12-28T23:32:08.751199+05:30",
+      "duration_ms": 57381
+    }
+  ],
+  "audit": [
+    {
+      "id": 5,
+      "change_id": 2,
+      "event": "CHANGE_CREATED",
+      "details": "Score=20.0; Level=LOW",
+      "created_at": "2026-12-28T23:31:32.465511+05:30",
+      "actor": "dev-unauthenticated"
+    },
+    {
+      "id": 6,
+      "change_id": 2,
+      "event": "VALIDATION_RECORDED",
+      "details": "unit_tests: PASSED (risk-based)",
+      "created_at": "2026-12-28T23:31:56.184927+05:30",
+      "actor": "dev-unauthenticated"
+    },
+    {
+      "id": 7,
+      "change_id": 2,
+      "event": "VALIDATION_RECORDED",
+      "details": "configuration_validation: PASSED (risk-based)",
+      "created_at": "2026-12-28T23:31:56.507106+05:30",
+      "actor": "dev-unauthenticated"
+    },
+    {
+      "id": 8,
+      "change_id": 2,
+      "event": "PIPELINE_RECORDED",
+      "details": "{\"build_status\": \"FAILED\", \"approval_status\": \"NOT_REQUIRED\", \"deployment_status\": \"FAILED\", \"verification_status\": \"FAILED\", \"rollback_status\": \"SUCCESS\", \"details\": \"Jenkins build 4: FAILURE\", \"duration_ms\": 57381}",
+      "created_at": "2026-12-28T23:32:08.752196+05:30",
+      "actor": "dev-unauthenticated"
+    }
+  ],
+  "console_excerpt": [
+    "Checking out Revision 5045104d15a47898b7d552e3c296a4edd1520b59 (refs/remotes/origin/v2)",
+    "Checking out Revision 5045104d15a47898b7d552e3c296a4edd1520b59 (refs/remotes/origin/v2)",
+    "Risk level: LOW",
+    "Required checks: unit_tests,configuration_validation",
+    "Risk level: LOW",
+    "Required checks: unit_tests, configuration_validation",
+    "Gate open for change 2 (LOW)",
+    "Deployed build-4-fault-crash (previous build-3) via artifact; verifying http://127.0.0.1:9000/health",
+    "Deployment verification failed: health endpoint returned HTTP 500 (after 4 attempts). Initiating rollback...",
+    "Restored previous version: build-3",
+    "Rollback verified: status UP, version build-3, order quote passed",
+    "Archiving artifacts",
+    "Recording fingerprints",
+    "Finished: FAILURE"
+  ]
+}
