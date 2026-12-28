@@ -27,7 +27,7 @@ export function Insights(){
     <div className="fields">{Object.entries({Changes:summary.total_changes,"Recent pipelines":runs.length,"Experiment runs":evaluation.total_runs}).map(([k,v])=>
       <Card key={k}><span className="muted">{k}</span><strong className="metric">{String(v)}</strong></Card>)}</div>
     <Card title="Local Jenkins demonstration">
-      <p>Archived staging runs · <a href="https://github.com/gitHAVOC/BITS/blob/main/docs/jenkins/build-3.json">Build 3 passed</a> · <a href="https://github.com/gitHAVOC/BITS/blob/main/docs/jenkins/build-4.json">Build 4 rolled back after a simulated crash</a></p>
+      <p>Archived staging runs · <a href="https://github.com/gitHAVOC/BITS/blob/3458a382252cb8d13ce031c79b878813a42b2ba3/docs/jenkins/build-3.json">Build 3 passed</a> · <a href="https://github.com/gitHAVOC/BITS/blob/3458a382252cb8d13ce031c79b878813a42b2ba3/docs/jenkins/build-4.json">Build 4 rolled back after a simulated crash</a></p>
     </Card>
     <Card title="Latest 100 pipeline runs">
       {!runs.length?<p>No pipelines recorded. Console jobs are listed under Target &amp; jobs.</p>:
@@ -48,13 +48,13 @@ export function Insights(){
           <td>{r.rollbacks}</td><td>{r.unhealthy}</td></tr>)}</tbody>
       </table></div>
       <p>Equal weights changed the tier of {study.reclassified} of {study.scenarios} scenarios.</p>
-      <a href="https://github.com/gitHAVOC/BITS/tree/main/results/v2-s42" target="_blank" rel="noreferrer">Study data and method ↗</a>
+      <a href="https://github.com/gitHAVOC/BITS/tree/3458a382252cb8d13ce031c79b878813a42b2ba3/results/v2-s42" target="_blank" rel="noreferrer">Study data and method ↗</a>
     </Card>
     <Card title="Connected experiments">
       {!evaluation.total_runs&&<p>No experiments in this database.</p>}
       {Object.entries(evaluation.experiments).map(([k,v])=><details key={k}><summary>{k} · {v.overall.runs} runs</summary>
         <dl className="facts">{Object.entries(v.overall).map(([name,value])=><div key={name}><dt>{name.replace(/_/g," ")}</dt><dd>{value??"—"}</dd></div>)}</dl></details>)}
-      <p><a href="https://github.com/gitHAVOC/BITS/tree/main/results" target="_blank" rel="noreferrer">Benchmark results on GitHub ↗</a></p>
+      <p><a href="https://github.com/gitHAVOC/BITS/tree/3458a382252cb8d13ce031c79b878813a42b2ba3/results" target="_blank" rel="noreferrer">Benchmark results on GitHub ↗</a></p>
     </Card>
   </div>
 }
