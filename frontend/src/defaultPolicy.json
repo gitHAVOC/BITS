@@ -1,0 +1,35 @@
+{
+  "weights": {
+    "impact": 35,
+    "complexity": 25,
+    "criticality": 25,
+    "history": 15
+  },
+  "thresholds": {
+    "HIGH": 70,
+    "MEDIUM": 40
+  },
+  "rules": {
+    "General": [],
+    "Feature": [
+      "expanded_smoke_tests"
+    ],
+    "Bug fix": [
+      "integration_tests"
+    ],
+    "Configuration": [
+      "configuration_validation"
+    ],
+    "Database": [
+      "integration_tests"
+    ],
+    "Dependency": [
+      "dependency_validation"
+    ],
+    "Security": [
+      "dependency_validation",
+      "integration_tests",
+      "expanded_smoke_tests"
+    ]
+  }
+}

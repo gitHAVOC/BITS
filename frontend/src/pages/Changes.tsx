@@ -70,7 +70,7 @@ export function ChangesPage() {
 }
 
 export function NewChangePage() {
-  const { api } = useApp();
+  const { api, config } = useApp();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [factors, setFactors] = useState<Factors>(PRESETS[1].factors);
@@ -111,7 +111,7 @@ export function NewChangePage() {
                 <button key={p.label} type="button" className="chip" onClick={() => setFactors(p.factors)}>{p.label}</button>
               ))}
             </div>
-            <div className="fields">
+            {config?.version.startsWith("1.")?<p className="note">Connected to v1. Change type, environment and component require the v2 API.</p>:<div className="fields">
               <label>Change type<select value={change_type} onChange={e=>setKind(e.target.value)}>
                 {["General","Feature","Bug fix","Configuration","Database","Dependency","Security"].map(k=><option key={k}>{k}</option>)}
               </select></label>
@@ -119,10 +119,10 @@ export function NewChangePage() {
                 {["Development","Testing","Staging"].map(k=><option key={k}>{k}</option>)}
               </select></label>
               <label>Affected component<input required maxLength={80} value={component} onChange={e=>setComponent(e.target.value)} /></label>
-            </div>
+            </div>}
             <FactorInputs factors={factors} onChange={setFactors} />
             <ErrorNote error={error} />
-            <button type="submit" className="primary" disabled={busy}>Register change</button>
+            <button type="submit" className="primary" disabled={busy||!config}>Register change</button>
           </form>
         </Card>
         <Card title="Live risk assessment">

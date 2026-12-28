@@ -12,6 +12,15 @@ function renderApp(fetcher: typeof fetch, hash = "#/changes") {
 const TARGET = { url: "u", reachable: true, status: "UP", version: "v1", deployed_version: "v1", http_status: 200, history: [] };
 
 describe("App", () => {
+  it("labels the policy preview on a legacy connection", async () => {
+    renderApp(fakeFetch({
+      "GET /api/config": () => ({body:{...CONFIG,version:"1.0.0"}}),
+      "GET /api/health": () => ({body:{status:"UP"}}),
+      "GET /api/target": () => ({body:TARGET}),
+    }), "#/policy");
+    expect(await screen.findByText(/bundled v2 rules/)).toBeInTheDocument();
+    expect(screen.queryByRole("button",{name:"Publish policy"})).toBeNull();
+  });
   it("previews risk settings without allowing public edits", async () => {
     const policy = {weights:{impact:35,complexity:25,criticality:25,history:15},
       thresholds:{MEDIUM:40,HIGH:70},rules:{Database:["integration_tests"]}};

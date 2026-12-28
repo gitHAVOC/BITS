@@ -1,3 +1,4 @@
+import defaults from "../defaultPolicy.json";
 import { useEffect, useState } from "react";
 import { useApp } from "../context";
 import { Card, ErrorNote, when } from "../components/ui";
@@ -16,6 +17,11 @@ export function PolicyPage() {
   const [kind,setKind]=useState('Database');
   const [refresh,setRefresh] = useState(0);
   useEffect(()=>{
+    if(!config)return;
+    if(config.version.startsWith("1.")){
+      setSettings({active:{...defaults,revision:0},defaults,editable:false,history:[]});
+      setDraft(defaults);setError(null);return;
+    }
     let cancelled=false;
     api.get<Settings>("/api/settings").then(s=>{
       if(cancelled)return;
@@ -23,7 +29,7 @@ export function PolicyPage() {
       setSettings(s);setDraft({weights,thresholds,rules});setError(null);
     }).catch(e=>{if(!cancelled)setError(errorText(e))});
     return ()=>{cancelled=true};
-  },[api,refresh]);
+  },[api,refresh,config]);
   if(!settings||!draft)return error?<ErrorNote error={error}/>:<p>Loading policy…</p>;
   const total=Object.values(draft.weights).reduce((a,b)=>a+b,0);
   const valid=total===100 && draft.thresholds.MEDIUM>0 && draft.thresholds.HIGH>draft.thresholds.MEDIUM;
@@ -38,6 +44,7 @@ export function PolicyPage() {
   }}>
     <div className="page-head"><h1>Risk policy · Revision {settings.active.revision}</h1>
       <button type="button" onClick={()=>setDraft(settings.defaults)}>Load defaults</button></div>
+    {config?.version.startsWith("1.")&&<p role="status">Connected to v1. This preview uses the bundled v2 rules and does not affect the server.</p>}
     <p className="note">{settings.editable?"Publish to apply these rules to new changes.":"Preview only. Publishing requires an authenticated admin."} Existing changes keep their original policy.</p>
     {(["weights","thresholds"] as const).map(group=><Card key={group} title={group==="weights"?"Factor weights · "+total+"%":"Minimum tier scores"}>
       <div className="fields">{Object.entries(draft[group]).map(([key,value])=>

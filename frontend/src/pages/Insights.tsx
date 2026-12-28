@@ -9,16 +9,17 @@ type Pipeline = PipelineRun & {title:string;change_id:number};
 type Report = {total_runs:number;experiments:Record<string,{overall:Record<string,number|null>}>};
 
 export function Insights(){
-  const {api}=useApp();
+  const {api,config}=useApp();
   const [data,setData]=useState<{summary:Record<string,unknown>;runs:Pipeline[];evaluation:Report}>();
   const [error,setError]=useState<string|null>(null);
   useEffect(()=>{
+    if(!config)return;
     let stopped=false;
-    Promise.all([api.summary(),api.get<Pipeline[]>("/api/reports/pipelines"),api.get<Report>("/api/reports/experiments")])
+    Promise.all([api.summary(),config.version.startsWith("1.")?Promise.resolve<Pipeline[]>([]):api.get<Pipeline[]>("/api/reports/pipelines"),api.get<Report>("/api/reports/experiments")])
       .then(([summary,runs,evaluation])=>{if(!stopped)setData({summary,runs,evaluation})})
       .catch(e=>{if(!stopped)setError(errorText(e))});
     return ()=>{stopped=true};
-  },[api]);
+  },[api,config]);
   if(!data)return error?<ErrorNote error={error}/>:<p>Loading reports…</p>;
   const {summary,runs,evaluation}=data;
   return <div className="stack">
@@ -30,7 +31,7 @@ export function Insights(){
       <p>Archived staging runs · <a href="https://github.com/gitHAVOC/BITS/blob/3458a382252cb8d13ce031c79b878813a42b2ba3/docs/jenkins/build-3.json">Build 3 passed</a> · <a href="https://github.com/gitHAVOC/BITS/blob/3458a382252cb8d13ce031c79b878813a42b2ba3/docs/jenkins/build-4.json">Build 4 rolled back after a simulated crash</a></p>
     </Card>
     <Card title="Latest 100 pipeline runs">
-      {!runs.length?<p>No pipelines recorded. Console jobs are listed under Target &amp; jobs.</p>:
+      {config?.version.startsWith("1.")?<p>Connected to v1. Open an individual change to view its pipeline records.</p>:!runs.length?<p>No pipelines recorded. Console jobs are listed under Target &amp; jobs.</p>:
       <div className="scroll"><table><thead><tr>{["Change","Recorded","Build","Approval","Deployment","Verification","Rollback","Duration","Evidence"].map(h=><th key={h}>{h}</th>)}</tr></thead>
       <tbody>{runs.map(r=><tr key={r.id}><td><a href={"#/changes/"+r.change_id}>{r.title}</a></td><td>{when(r.created_at)}</td>
         <td>{r.build_status}</td><td>{r.approval_status}</td><td>{r.deployment_status}</td><td>{r.verification_status}</td>
