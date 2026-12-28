@@ -398,7 +398,10 @@ def test_artifact_adapter_against_live_app(tmp_path: Path) -> None:
         broken = deploy("v3-fault-bad-version")
         assert broken.returncode == 1, broken.stdout
         assert httpx.get(sample + "/health").json() == {"status": "UP", "version": "v2"}
-        assert os.readlink(root / "current") == "v2"
+        if os.name != "nt":
+            assert os.readlink(root / "current") == "v2"
+        assert (root / "current" / "VERSION").read_text() == "v2"
+        assert httpx.get(sample + "/quote?quantity=2").json() == {"version": "v2", "paise": 25000}
     finally:
         gen.close()
 

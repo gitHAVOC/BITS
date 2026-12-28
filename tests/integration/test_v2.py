@@ -58,3 +58,44 @@ def test_rules_match_preview_and_gate(client):
             f"/api/changes/{cid}/validation-runs", json={"check_name": check, "status": "PASSED"}
         )
     assert client.get(f"/api/changes/{cid}/gate").json()["allowed"]
+
+
+def test_jenkins_registration_and_archive(client, tmp_path, monkeypatch, capsys):
+    import json
+    import sys
+    from pathlib import Path
+
+    from scripts import ci_evidence
+    from scripts._common import ApiClient
+
+    monkeypatch.setattr(ci_evidence, "ApiClient", lambda _: ApiClient("http://testserver", client))
+    monkeypatch.setattr(
+        ci_evidence.subprocess, "check_output", lambda *a, **k: "abc123 Test release"
+    )
+    metadata = Path("change.json").read_bytes()
+    monkeypatch.chdir(tmp_path)
+    Path("change.json").write_bytes(metadata)
+    monkeypatch.setenv("ARTIFACT_ROOT", str(tmp_path / "packages"))
+    Path("sample_app/store").mkdir(parents=True)
+    monkeypatch.setattr(sys, "argv", ["ci", "baseline"])
+    ci_evidence.main()
+    assert Path("packages/current/VERSION").read_text() == "baseline"
+    monkeypatch.setattr(sys, "argv", ["ci", "register"])
+    ci_evidence.main()
+    cid = int(capsys.readouterr().out.strip())
+    monkeypatch.setattr(sys, "argv", ["ci", "export", "--id", str(cid)])
+    ci_evidence.main()
+    report = json.loads(Path("evidence/change.json").read_text())
+    assert "abc123" in report["change"]["description"]
+    assert report["audit"] and not report["gate"]["allowed"]
+
+
+def test_research_tables_and_measurements():
+    from scripts import benchmark
+    from scripts import render_evaluation as render
+
+    source = render.REPO / "results" / "full-n30-s42"
+    report = render.render(source)
+    assert "50.41" in report and "LOW" in report
+    assert render.p_text("") == "n/a"
+    assert benchmark.parse_args(["--extended", "--sample-only"]).extended

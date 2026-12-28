@@ -125,8 +125,13 @@ def test_artifact_missing_release_is_not_applied(tmp_path: Path) -> None:
 def test_artifact_current_is_symlink_and_releases_survive(tmp_path: Path) -> None:
     adapter = make_artifact(tmp_path, AdapterHealth())
     adapter.deploy("v3")
-    assert adapter.current.is_symlink()
-    assert os.readlink(adapter.current) == "v3"
+    if os.name != "nt":
+        assert adapter.current.is_symlink()
+        assert os.readlink(adapter.current) == "v3"
+    assert adapter.current_version() == "v3"
+    assert (adapter.current / "VERSION").read_bytes() == (
+        adapter.release("v3") / "VERSION"
+    ).read_bytes()
     adapter.rollback()
     assert all((adapter.root / v / "VERSION").exists() for v in ("v1", "v2", "v3"))
 
