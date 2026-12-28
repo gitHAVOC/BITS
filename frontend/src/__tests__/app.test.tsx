@@ -64,5 +64,14 @@ describe("App", () => {
     renderApp(fetcher);
     expect(await screen.findByRole("link", { name: "Rotate certificates" })).toHaveAttribute("href", "#/changes/4");
     expect(screen.getByText("Closed")).toBeInTheDocument();
+    const main = screen.getByRole("navigation", { name: "Main" });
+    expect(Array.from(main.querySelectorAll("a"), a => a.textContent)).toEqual(["Changes", "Dashboard"]);
+    expect(screen.queryByText("auth off")).toBeNull();
+    await userEvent.click(screen.getByRole("link", { name: "Dashboard" }));
+    expect(await screen.findByRole("heading", { name: "Deployment target" })).toBeInTheDocument();
+    expect(screen.getByText("auth off")).toBeInTheDocument();
+    for (const name of ["Register", "Scenarios", "Target & jobs", "Connection"]) {
+      expect(screen.getByRole("link", { name })).toBeInTheDocument();
+    }
   });
 });
