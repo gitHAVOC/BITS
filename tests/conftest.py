@@ -40,6 +40,20 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list) -> None:
 
 @pytest.fixture(autouse=True)
 def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    # Skip physical disk flushes for disposable test databases on Windows.
+    # SQLite transactions, constraints and the production connection remain intact.
+    if os.name == "nt":
+        from app import db as database
+
+        original = database.connect
+
+        def temporary_connection(path=None):
+            conn = original(path)
+            if not path or Path(path).parent == tmp_path:
+                conn.execute("PRAGMA synchronous=OFF")
+            return conn
+
+        monkeypatch.setattr(database, "connect", temporary_connection)
     db = tmp_path / "framework.db"
     monkeypatch.setenv("DB_PATH", str(db))
     monkeypatch.setenv("VERSION_FILE", str(tmp_path / "current_version.txt"))

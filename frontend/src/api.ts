@@ -79,12 +79,12 @@ export class Api {
   config = () => this.get<Config>("/api/config");
   health = () => this.get<{ status: string }>("/api/health");
   whoami = () => this.get<Whoami>("/api/whoami");
-  preview = (f: Factors) =>
+  preview = (f: Factors & { change_type?: string; change_id?: number }) =>
     this.get<Breakdown>(`/api/risk/preview?${new URLSearchParams(Object.entries(f).map(([k, v]) => [k, String(v)]))}`);
   changes = (params: Record<string, string | number>) =>
     this.get<ChangePage>(`/api/changes?${new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]))}`);
   change = (id: number) => this.get<Change>(`/api/changes/${id}`);
-  createChange = (body: Factors & { title: string; description: string }) =>
+  createChange = (body: Factors & { title: string; description: string; change_type?: string; environment?: string; component?: string }) =>
     this.post<CreatedChange>("/api/changes", body);
   reassess = (id: number, body: Partial<Factors>) =>
     this.post<CreatedChange & { previous_risk_level: string; invalidated_checks: string[] }>(

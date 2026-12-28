@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Staging • Order calculator</title>
+<style>body{font:18px system-ui;max-width:34rem;margin:10vh auto;padding:2rem}input,button{font:inherit;padding:.5rem}output{display:block;margin:2rem 0}</style>
+<h1>Order calculator</h1><form><label>Quantity <input type="number" min="1" max="100" value="2" required></label>
+<button>Get quote</button></form><output aria-live="polite"></output>
+<script>
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();
+ const response=await fetch('/quote?quantity='+document.querySelector('input').value);
+ const data=await response.json();
+ document.querySelector('output').textContent=response.ok?'₹'+(data.paise/100).toFixed(2)+' · '+data.version:'Quote unavailable';
+};
+</script></html>

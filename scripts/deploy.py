@@ -112,7 +112,13 @@ def make_verifier(
 ) -> HttpVerifier:
     cfg = config or VerifyConfig.from_env()
     return HttpVerifier(
-        url, cfg.retries, cfg.delay, cfg.timeout, http if http is not None else new_http(), sleep
+        url,
+        cfg.retries,
+        cfg.delay,
+        cfg.timeout,
+        http if http is not None else new_http(),
+        sleep,
+        functional=http is None,
     )
 
 
@@ -192,11 +198,13 @@ def deploy(
     sleep: Callable[[float], None] = time.sleep,
     skip_verify: bool = False,
     adapter: Optional[DeploymentAdapter] = None,
+    timing: Optional[dict] = None,
 ) -> int:
     target = adapter or make_adapter(None, url, config, http, sleep)
     previous = target.current_version()
     try:
         target.deploy(version)
+        activated = time.perf_counter()
     except AdapterError as exc:
         print(f"Deployment could not be applied ({target.name}): {exc}")
         append_history("deploy", previous, version, f"NOT_APPLIED: {exc}")
@@ -208,6 +216,8 @@ def deploy(
         return EXIT_OK
     print(f"Deployed {version} (previous {previous}) via {target.name}; verifying {url}/health")
     result = target.verify(version)
+    if timing is not None and not result.ok:
+        timing["detection_ms"] = round((time.perf_counter() - activated) * 1000, 2)
     if result.ok:
         print(f"Deployment successful: {version} ({result.reason})")
         append_history("deploy", previous, version, "SUCCESS")
@@ -315,7 +325,8 @@ def main(argv: Optional[Sequence[str]] = None, http: Any = None) -> int:
             from scripts.adapters.artifact import ArtifactDirectoryAdapter
 
             packager = ArtifactDirectoryAdapter(make_verifier(args.url, cfg))
-            print(f"Packaged {packager.package(args.version)}")
+            source = Path(__file__).resolve().parents[1] / "sample_app" / "store"
+            print(f"Packaged {packager.package(args.version, source)}")
             return EXIT_OK
         adapter = make_adapter(args.adapter, args.url, cfg) if args.adapter else None
         return rollback(args.url, cfg, adapter=adapter)

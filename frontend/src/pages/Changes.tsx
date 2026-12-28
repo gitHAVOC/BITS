@@ -74,7 +74,10 @@ export function NewChangePage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [factors, setFactors] = useState<Factors>(PRESETS[1].factors);
-  const { preview, error: previewError } = usePreview(factors);
+  const [change_type, setKind] = useState("General");
+  const [environment, setEnvironment] = useState("Staging");
+  const [component, setComponent] = useState("Application");
+  const { preview, error: previewError } = usePreview(factors, change_type);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -82,7 +85,7 @@ export function NewChangePage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const created = await api.createChange({ title, description, ...factors });
+      const created = await api.createChange({ title, description, change_type, environment, component, ...factors });
       go(`changes/${created.change_id}`);
     } catch (err) {
       setError(errorText(err));
@@ -107,6 +110,15 @@ export function NewChangePage() {
               {PRESETS.map((p) => (
                 <button key={p.label} type="button" className="chip" onClick={() => setFactors(p.factors)}>{p.label}</button>
               ))}
+            </div>
+            <div className="fields">
+              <label>Change type<select value={change_type} onChange={e=>setKind(e.target.value)}>
+                {["General","Feature","Bug fix","Configuration","Database","Dependency","Security"].map(k=><option key={k}>{k}</option>)}
+              </select></label>
+              <label>Target environment<select value={environment} onChange={e=>setEnvironment(e.target.value)}>
+                {["Development","Testing","Staging"].map(k=><option key={k}>{k}</option>)}
+              </select></label>
+              <label>Affected component<input required maxLength={80} value={component} onChange={e=>setComponent(e.target.value)} /></label>
             </div>
             <FactorInputs factors={factors} onChange={setFactors} />
             <ErrorNote error={error} />

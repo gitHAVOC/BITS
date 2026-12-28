@@ -51,6 +51,8 @@ class HttpVerifier:
     http: Any = None
     sleep: Callable[[float], None] = time.sleep
 
+    functional: bool = False
+
     def check_once(self, expected: str) -> VerificationResult:
         try:
             response = self.http.get(f"{self.url.rstrip('/')}/health", timeout=self.timeout)
@@ -70,6 +72,21 @@ class HttpVerifier:
             return VerificationResult(
                 False, f"version is {body.get('version')!r}, expected {expected!r}"
             )
+        if self.functional:
+            try:
+                base = self.url.rstrip("/")
+                page = self.http.get(base + "/store", timeout=self.timeout)
+                quote = self.http.get(base + "/quote?quantity=2", timeout=self.timeout)
+                if (
+                    page.status_code != 200
+                    or "Order calculator" not in page.text
+                    or quote.status_code != 200
+                    or quote.json() != {"version": expected, "paise": 25000}
+                ):
+                    return VerificationResult(False, "storefront or quote mismatch")
+            except Exception as exc:
+                return VerificationResult(False, f"functional smoke failed: {type(exc).__name__}")
+            return VerificationResult(True, f"status UP, version {expected}, order quote passed")
         return VerificationResult(True, f"status UP, version {expected}")
 
     def verify(self, expected: str) -> VerificationResult:

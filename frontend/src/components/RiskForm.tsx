@@ -20,19 +20,19 @@ export const PRESETS: { label: string; factors: Factors }[] = [
   { label: "Boundary 40.00", factors: { impact: 51, complexity: 15, criticality: 55, history: 31 } },
 ];
 
-export function usePreview(factors: Factors): { preview: Breakdown | null; error: string | null } {
+export function usePreview(factors: Factors, change_type = "General", change_id?: number): { preview: Breakdown | null; error: string | null } {
   const { api } = useApp();
   const [preview, setPreview] = useState<Breakdown | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(() => {
-      api.preview(factors)
+      api.preview({...factors, change_type, ...(change_id?{change_id}:{})})
         .then((p) => { if (!cancelled) { setPreview(p); setError(null); } })
         .catch((e) => { if (!cancelled) setError(errorText(e)); });
     }, 120);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [api, factors.impact, factors.complexity, factors.criticality, factors.history]); // eslint-disable-line
+  }, [api, change_type, change_id, factors.impact, factors.complexity, factors.criticality, factors.history]); // eslint-disable-line
   return { preview, error };
 }
 
@@ -75,7 +75,7 @@ export function PreviewPanel({ preview, error }: { preview: Breakdown | null; er
         <div>
           <h3>Checks this tier requires</h3>
           <ol className="checks">
-            {preview.policy.required_checks.map((c) => <li key={c}><code>{c}</code></li>)}
+            {preview.policy.required_checks.map((c) => <li key={c}><code>{c}</code> {preview.policy?.reasons?.[c]}</li>)}
           </ol>
           {preview.policy.manual_approval_required && (
             <p className="muted">HIGH: a manual approval is required before deployment.</p>

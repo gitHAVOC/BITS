@@ -1,7 +1,7 @@
 {
   "name": "bits-test-console",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Test console for the Risk-Based Change Validation Framework (frontend; the Python project is the backend)",
   "type": "module",
   "engines": {

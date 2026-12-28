@@ -1,0 +1,8 @@
+{
+  "title": "Update the staging order calculator",
+  "description": "Release the reviewed sample storefront and price catalogue.",
+  "component": "Order calculator",
+  "change_type": "Configuration",
+  "environment": "Staging",
+  "impact": 20, "complexity": 20, "criticality": 20, "history": 20
+}

@@ -18,14 +18,15 @@ from fastapi.staticfiles import StaticFiles
 
 from app import gate as gatemod
 from app import jobs as jobsmod
-from app import reports
+from app import reports, settings
 from app import repository as repo
 from app.auth import Principal, auth_enabled, require
-from app.db import initialize_db, now
+from app.db import initialize_db, now, reader
 from app.models import (
     VALIDATION_STATUSES,
     ApprovalRequest,
     ChangeRequest,
+    ChangeType,
     Experiment,
     ExperimentRunRequest,
     GateOverrideRequest,
@@ -39,13 +40,12 @@ from app.risk import (
     RISK_LEVELS,
     calculate_risk,
     get_policy,
-    required_checks,
     risk_breakdown,
 )
 
 __all__ = ["app", "calculate_risk", "get_policy", "initialize_db"]
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "2.0.0"
 
 
 @asynccontextmanager
@@ -157,13 +157,27 @@ def health() -> dict:
 @app.post("/api/changes", status_code=201, dependencies=[Depends(SUBMIT)])
 def create_change(request: ChangeRequest) -> dict:
     factors = {name: getattr(request, name) for name in FACTORS}
-    score, level = calculate_risk(**factors)
-    change_id = repo.insert_change(request.title, request.description, factors, score, level)
+    config = settings.current()
+    risk = risk_breakdown(**factors, config=config)
+    score, level = risk["risk_score"], risk["risk_level"]
+    change_id = repo.insert_change(
+        request.title,
+        request.description,
+        factors,
+        score,
+        level,
+        {
+            "change_type": request.change_type,
+            "environment": request.environment,
+            "component": request.component,
+            "policy_json": json.dumps(config),
+        },
+    )
     return {
         "change_id": change_id,
         "risk_score": score,
         "risk_level": level,
-        "policy": get_policy(level),
+        "policy": settings.policy(level, request.change_type, config),
     }
 
 
@@ -204,7 +218,10 @@ def list_changes(
 
 
 def breakdown_of(change: dict) -> dict:
-    return risk_breakdown(*(change[f] for f in FACTORS))
+    return {
+        **risk_breakdown(*(change[f] for f in FACTORS), config=settings.snapshot(change)),
+        "policy": settings.for_change(change),
+    }
 
 
 @app.get("/api/changes/{change_id}", dependencies=[Depends(READ)])
@@ -220,7 +237,7 @@ def change_breakdown(change_id: int) -> dict:
 
 @app.get("/api/changes/{change_id}/policy", dependencies=[Depends(READ)])
 def change_policy(change_id: int) -> dict:
-    return get_policy(change_or_404(change_id)["risk_level"])
+    return settings.for_change(change_or_404(change_id))
 
 
 @app.post("/api/changes/{change_id}/reassess", dependencies=[Depends(SUBMIT)])
@@ -234,11 +251,19 @@ def reassess(change_id: int, request: Optional[ReassessRequest] = None) -> dict:
         )
         for name in FACTORS
     }
-    score, level = calculate_risk(**factors)
+    risk = risk_breakdown(**factors, config=settings.snapshot(change))
+    score, level = risk["risk_score"], risk["risk_level"]
+    policy = settings.for_change({**change, "risk_level": level})
     old_level = change["risk_level"]
     raised = RISK_LEVELS.index(level) > RISK_LEVELS.index(old_level)
     added = (
-        [c for c in required_checks(level) if c not in required_checks(old_level)] if raised else []
+        [
+            c
+            for c in policy["required_checks"]
+            if c not in settings.for_change(change)["required_checks"]
+        ]
+        if raised
+        else []
     )
     details = json.dumps(
         {
@@ -255,7 +280,7 @@ def reassess(change_id: int, request: Optional[ReassessRequest] = None) -> dict:
         "change_id": change_id,
         "risk_score": score,
         "risk_level": level,
-        "policy": get_policy(level),
+        "policy": policy,
         "previous_risk_level": old_level,
         "invalidated_checks": added,
     }
@@ -269,7 +294,7 @@ def record_validation(change_id: int, request: ValidationRequest) -> dict:
     status = request.status.upper()
     if status not in VALIDATION_STATUSES:
         raise HTTPException(status_code=400, detail="Invalid validation status")
-    outside_policy = request.check_name not in required_checks(change["risk_level"])
+    outside_policy = request.check_name not in settings.for_change(change)["required_checks"]
     if outside_policy and request.mode != "conventional":
         raise HTTPException(
             status_code=422,
@@ -419,15 +444,17 @@ def export_changes() -> StreamingResponse:
 def console_config() -> dict:
     """Public, non-sensitive settings the console needs before the user enters a key."""
     from app.models import VALIDATION_STATUSES
-    from app.risk import CHECK_NAMES, POLICY, THRESHOLDS, WEIGHTS
+    from app.risk import CHECK_NAMES, POLICY
+
+    config = settings.current()
 
     return {
         "version": APP_VERSION,
         "auth_enabled": auth_enabled(),
         "jobs_enabled": jobsmod.jobs_enabled(),
         "sample_app_url": jobsmod.sample_app_url(),
-        "weights": WEIGHTS,
-        "thresholds": THRESHOLDS,
+        "weights": {k: v / 100 for k, v in config["weights"].items()},
+        "thresholds": config["thresholds"],
         "policy": {tier: list(checks) for tier, checks in POLICY.items()},
         "check_names": list(CHECK_NAMES),
         "validation_statuses": list(VALIDATION_STATUSES),
@@ -435,6 +462,38 @@ def console_config() -> dict:
         "adapters": ["local", "artifact"],
         "exit_codes": jobsmod.EXIT_MEANINGS,
     }
+
+
+@app.get("/api/settings")
+def policy_history(principal: Principal = Depends(READ)) -> dict:
+    with reader() as db:
+        rows = db.execute("SELECT * FROM policies ORDER BY id DESC LIMIT 50").fetchall()
+    return {
+        "active": settings.current(),
+        "defaults": settings.DEFAULT,
+        "editable": auth_enabled() and principal.role == "admin",
+        "history": [{**dict(r), "config": json.loads(r["config"])} for r in rows],
+    }
+
+
+@app.post("/api/settings")
+def publish_policy(body: settings.Settings, principal: Principal = Depends(ADMIN_WRITE)) -> dict:
+    if not auth_enabled():
+        raise HTTPException(403, "Policy publishing requires authenticated administration")
+    settings.save(body, principal.name)
+    return settings.current()
+
+
+@app.get("/api/reports/pipelines", dependencies=[Depends(READ)])
+def recent_pipelines() -> list:
+    with reader() as db:
+        return [
+            dict(row)
+            for row in db.execute(
+                "SELECT p.*, c.title FROM pipeline_runs p "
+                "JOIN changes c ON c.id=p.change_id ORDER BY p.id DESC LIMIT 100"
+            )
+        ]
 
 
 @app.get("/api/whoami")
@@ -449,14 +508,22 @@ def whoami(principal: Principal = Depends(READ)) -> dict:
 
 @app.get("/api/risk/preview")
 def risk_preview(
+    change_id: Optional[int] = None,
+    change_type: ChangeType = "General",
     impact: int = Query(ge=0, le=100),
     complexity: int = Query(ge=0, le=100),
     criticality: int = Query(ge=0, le=100),
     history: int = Query(ge=0, le=100),
 ) -> dict:
     """Score a factor set without registering anything (same engine as POST /api/changes)."""
-    breakdown = risk_breakdown(impact, complexity, criticality, history)
-    breakdown["policy"] = get_policy(breakdown["risk_level"])
+    if change_id is not None:
+        saved = change_or_404(change_id)
+        config = settings.snapshot(saved)
+        change_type = saved["change_type"]
+    else:
+        config = settings.current()
+    breakdown = risk_breakdown(impact, complexity, criticality, history, config=config)
+    breakdown["policy"] = settings.policy(breakdown["risk_level"], change_type, config)
     return breakdown
 
 

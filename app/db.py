@@ -227,6 +227,20 @@ def _m006_security(db: sqlite3.Connection) -> None:
     add_column(db, "approvals", "on_behalf_of", "TEXT")
 
 
+def _m007_policies(db: sqlite3.Connection) -> None:
+    db.execute(
+        "CREATE TABLE policies(id INTEGER PRIMARY KEY, config TEXT NOT NULL, "
+        "actor TEXT NOT NULL, created_at TEXT NOT NULL)"
+    )
+    for field, default in (
+        ("change_type", "General"),
+        ("environment", "Staging"),
+        ("component", "Application"),
+        ("policy_json", "{}"),
+    ):
+        db.execute(f"ALTER TABLE changes ADD COLUMN {field} TEXT NOT NULL DEFAULT '{default}'")
+
+
 Migration = Tuple[int, str, Callable[[sqlite3.Connection], None]]
 
 MIGRATIONS: List[Migration] = [
@@ -236,6 +250,7 @@ MIGRATIONS: List[Migration] = [
     (4, "approvals table, validation invalidation", _m004_approvals_and_invalidation),
     (5, "timing columns, validation mode, experiment_runs", _m005_instrumentation),
     (6, "api keys, audit actor, approver key", _m006_security),
+    (7, "versioned policies and change metadata", _m007_policies),
 ]
 
 

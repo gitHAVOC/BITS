@@ -52,6 +52,10 @@ erDiagram
         REAL risk_score
         TEXT risk_level
         TEXT created_at
+        TEXT change_type
+        TEXT environment
+        TEXT component
+        TEXT policy_json
     }
     experiment_runs {
         INTEGER id PK
@@ -89,6 +93,12 @@ erDiagram
         TEXT details
         TEXT created_at
         INTEGER duration_ms
+    }
+    policies {
+        INTEGER id PK
+        TEXT config
+        TEXT actor
+        TEXT created_at
     }
     schema_version {
         INTEGER version PK
@@ -178,6 +188,10 @@ One row per registered change; risk score and tier are recomputed on reassess.
 | `risk_score` | REAL | no |  |  |
 | `risk_level` | TEXT | no |  |  |
 | `created_at` | TEXT | no |  |  |
+| `change_type` | TEXT | no | `'General'` |  |
+| `environment` | TEXT | no | `'Staging'` |  |
+| `component` | TEXT | no | `'Application'` |  |
+| `policy_json` | TEXT | no | `'{}'` |  |
 
 ### `experiment_runs`
 
@@ -230,6 +244,17 @@ One row per CI/CD run (Jenkins records it once, in `post { always }`).
 
 Indexes: `idx_pipeline_runs_change`
 
+### `policies`
+
+
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| `id` | INTEGER | no |  | PK |
+| `config` | TEXT | no |  |  |
+| `actor` | TEXT | no |  |  |
+| `created_at` | TEXT | no |  |  |
+
 ### `schema_version`
 
 Applied migrations.
@@ -269,3 +294,4 @@ Indexes: `idx_validations_change`, `idx_validations_run`
 | 4 | approvals table, validation invalidation |
 | 5 | timing columns, validation mode, experiment_runs |
 | 6 | api keys, audit actor, approver key |
+| 7 | versioned policies and change metadata |

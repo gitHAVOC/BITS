@@ -62,7 +62,9 @@ export function ChangeWorkspace({ id, tab }: { id: number; tab: string }) {
 
   return (
     <div className="stack">
-      <p><a href="#/changes">&larr; All changes</a></p>
+      <div className="page-head"><a href="#/changes">&larr; All changes</a>
+        <a download={"change-"+id+".json"} href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data,null,2))}>Download change evidence</a>
+      </div>
       <div className="page-head">
         <div>
           <h1>{change.title}</h1>
@@ -124,7 +126,7 @@ function OverviewTab({ data, reload }: TabProps) {
   const [factors, setFactors] = useState<Factors>({
     impact: change.impact, complexity: change.complexity, criticality: change.criticality, history: change.history,
   });
-  const { preview, error: previewError } = usePreview(factors);
+  const { preview, error: previewError } = usePreview(factors,change.change_type,change.id);
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -145,6 +147,10 @@ function OverviewTab({ data, reload }: TabProps) {
     <div className="grid two">
       <Card title="Risk assessment">
         <p>{change.description}</p>
+        <p className="muted">{[change.change_type, change.environment, change.component].filter(Boolean).join(" · ")}</p>
+        {breakdown.policy?.reasons && <details><summary>Validation decisions · policy {breakdown.policy.revision}</summary>
+          {Object.entries(breakdown.policy.reasons).map(([check,reason])=><p key={check}><code>{check}</code> · {reason}</p>)}
+        </details>}
         <RiskMeter score={breakdown.risk_score} thresholds={breakdown.thresholds} />
         <Contributions breakdown={breakdown} />
         <p className="muted">Created {when(change.created_at)}</p>
@@ -201,7 +207,7 @@ function ValidateTab({ data, reload }: TabProps) {
   const [inject, setInject] = useState<string[]>([]);
   const runner = useJobRunner(reload);
   const runnable = (config?.check_names ?? []).filter((c) => c !== "manual_approval");
-  const policyChecks = config?.policy[change.risk_level] ?? [];
+  const policyChecks = data.gate.required;
   const [manual, setManual] = useState({ check_name: policyChecks[0] ?? "unit_tests", status: "PASSED", evidence: "" });
   const [manualError, setManualError] = useState<string | null>(null);
 
@@ -235,7 +241,7 @@ function ValidateTab({ data, reload }: TabProps) {
             <label key={c} className="check">
               <input type="checkbox" checked={inject.includes(c)}
                      onChange={(e) => setInject(e.target.checked ? [...inject, c] : inject.filter((x) => x !== c))} />
-              {" "}<code>{c}</code>{policyChecks.includes(c) ? "" : <span className="muted"> (not in this tier)</span>}
+              {" "}<code>{c}</code>{policyChecks.includes(c) ? "" : <span className="muted"> (outside policy)</span>}
             </label>
           ))}
         </fieldset>

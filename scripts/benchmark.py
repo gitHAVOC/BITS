@@ -138,6 +138,7 @@ def generate_workload(
 class DeployOutcome:
     exit_code: int
     duration_ms: int
+    detection_ms: Optional[float] = None
 
 
 class Target(Protocol):
@@ -164,8 +165,11 @@ class LiveTarget:
 
     def deploy(self, version: str, verify: bool) -> DeployOutcome:
         started = time.perf_counter()
-        code = deploy_mod.deploy(version, self.url, self.cfg, self.http, skip_verify=not verify)
-        return DeployOutcome(code, round((time.perf_counter() - started) * 1000))
+        timing: dict = {}
+        code = deploy_mod.deploy(version, self.url, self.cfg, skip_verify=not verify, timing=timing)
+        return DeployOutcome(
+            code, round((time.perf_counter() - started) * 1000), timing.get("detection_ms")
+        )
 
     def current_version(self) -> str:
         return deploy_mod.read_file(deploy_mod.version_file(), BASELINE_VERSION) or BASELINE_VERSION
@@ -189,6 +193,8 @@ class HarnessConfig:
     defect_rate: float = 0.2
     fault_rate: float = 0.2
     run_label: str = "bench"
+    extended: bool = False
+    observations: List[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -220,10 +226,18 @@ def run_one(
     quiet: Callable[[str], None],
     approver_api: Optional[ApiClient] = None,
 ) -> RunRecord:
+    from app.risk import risk_breakdown
+    from app.settings import DEFAULT, RULES
+
     impact, complexity, criticality, history = spec.factors
+    kind = list(RULES)[spec.index % len(RULES)] if cfg.extended else "General"
+    environment = ("Testing", "Staging", "Development")[spec.index % 3]
+    begin = time.perf_counter()
     change = api.post(
         "/api/changes",
         {
+            "change_type": kind,
+            "environment": environment,
             "title": f"{cfg.run_label} {experiment} #{spec.index}",
             "description": f"benchmark change {spec.index} ({spec.tier})",
             "impact": impact,
@@ -247,6 +261,11 @@ def run_one(
         inject=[spec.defect] if spec.defect else [],
     )
     record = RunRecord(experiment, spec, cid, report)
+    detection = None
+    overhead = (time.perf_counter() - begin) * 1000 - report.total_ms
+    blocked = None
+    if report.failed_check:
+        blocked = not api.get(f"/api/changes/{cid}/gate")["allowed"]
 
     if report.failed_check is None:
         if "manual_approval" in report.planned:
@@ -266,6 +285,7 @@ def run_one(
             record.deploy_attempted = True
             record.deploy_exit_code = outcome.exit_code
             record.deploy_ms = outcome.duration_ms
+            detection = outcome.detection_ms
         else:
             record.notes.append("gate closed")
     record.healthy_after = target.healthy()
@@ -298,11 +318,42 @@ def run_one(
             "service_healthy_after": record.healthy_after,
             "deploy_ms": record.deploy_ms,
             "notes": "; ".join(
-                [f"spec_index={spec.index}", f"version={spec.version}", *record.notes]
+                [
+                    f"planned={','.join(report.planned)}",
+                    f"spec_index={spec.index}",
+                    f"version={spec.version}",
+                    *record.notes,
+                ]
             ),
         },
     )
     target.reset()
+    applicable = {"unit_tests", "configuration_validation", *RULES[kind]}
+    if spec.defect:
+        applicable.add(spec.defect)
+    executed = {o.check for o in report.outcomes if o.executed}
+    equal = risk_breakdown(
+        *spec.factors, config={**DEFAULT, "weights": dict.fromkeys(DEFAULT["weights"], 25)}
+    )
+    cfg.observations.append(
+        {
+            "experiment": experiment,
+            "scenario": spec.index,
+            "change_type": kind,
+            "environment": environment,
+            "tier": spec.tier,
+            "equal_weight_tier": equal["risk_level"],
+            "applicable": sorted(applicable),
+            "executed": sorted(executed),
+            "coverage_pct": round(100 * len(executed & applicable) / len(applicable), 2),
+            "unnecessary_pct": round(100 * len(executed - applicable) / len(executed), 2)
+            if executed
+            else None,
+            "failure_blocked": blocked,
+            "detection_ms": detection,
+            "registration_validation_overhead_ms": round(max(0, overhead), 2),
+        }
+    )
     return record
 
 
@@ -460,6 +511,7 @@ def fetch_rows(api: ApiClient, run_label: str, workload: Sequence[ChangeSpec]) -
                 "defect_detected": bool(row["defect_detected"]),
                 "injected_fault": row["injected_fault"],
                 "version": notes.get("version", ""),
+                "planned_names": notes.get("planned", "").split(","),
                 "checks_planned": row["checks_planned"],
                 "checks_executed": row["checks_executed"],
                 "validation_ms": row["validation_ms"],
@@ -600,7 +652,9 @@ def defect_rows(rows: List[Dict]) -> List[Dict]:
     for r in rows:
         if not r["injected_defect"]:
             continue
-        planned = r["experiment"] == "A" or r["injected_defect"] in required_checks(r["risk_level"])
+        planned = r["experiment"] == "A" or r["injected_defect"] in r.get(
+            "planned_names", required_checks(r["risk_level"])
+        )
         out.append(
             {
                 "experiment": r["experiment"],
@@ -777,6 +831,16 @@ def write_report(out_dir: Path, manifest: Dict[str, Any], outputs: Dict[str, Any
 
 def parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Experiments A, B, C benchmark harness")
+    parser.add_argument(
+        "--extended",
+        action="store_true",
+        help="Vary change types and evaluate their mandatory rules",
+    )
+    parser.add_argument(
+        "--sample-only",
+        action="store_true",
+        help="Scope pytest suites to sample application checks",
+    )
     parser.add_argument("--runs", type=int, default=None, help="changes per tier (default 30)")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--experiments", default="A,B,C")
@@ -824,6 +888,18 @@ def parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
     return args
 
 
+def sample_runner(command: List[str]) -> Tuple[bool, str]:
+    """Keep the paired study focused on the sample, excluding framework self-tests."""
+    targets = {
+        "unit": "tests/unit/test_sample_app.py",
+        "integration": "tests/integration/test_v2.py::test_quote_and_store",
+        "smoke": "tests/smoke/test_end_to_end.py::test_sample_app_root_and_health",
+    }
+    if command[-1] in targets and "pytest" in command:
+        command = [*command[:-3], targets[command[-1]]]
+    return validate_mod.run_command(command)
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parse_args(argv)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -847,6 +923,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         args.defect_rate,
         args.fault_rate,
         f"bench-{stamp}-s{args.seed}",
+        extended=args.extended,
     )
     command = "python scripts/benchmark.py " + " ".join(
         shlex.quote(a) for a in (argv if argv is not None else sys.argv[1:])
@@ -895,11 +972,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             f"experiments; framework {api_url}, target {sample_url}; output {out_dir}"
         )
         try:
-            workload = run_experiments(cfg, api, target, approver_api=approver_api)
+            runner = sample_runner if args.sample_only else validate_mod.run_command
+            workload = run_experiments(cfg, api, target, runner=runner, approver_api=approver_api)
             rows = fetch_rows(api, cfg.run_label, workload)
         except ScriptError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
+    (out_dir / "evaluation.json").write_text(
+        json.dumps(cfg.observations, indent=2), encoding="utf-8"
+    )
     outputs = write_outputs(out_dir, rows, charts=not args.no_charts)
     manifest = {
         "run_label": cfg.run_label,
@@ -924,6 +1005,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "wall_clock_s": round(time.time() - t0, 1),
         "workload": [{**asdict(s), "version": s.version} for s in workload],
         "files": [
+            "evaluation.json",
             "raw_runs.csv",
             "summary.csv",
             "timing.csv",

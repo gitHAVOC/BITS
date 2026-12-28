@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from app.db import reader
-from app.risk import required_checks
+from app.settings import for_change
 
 APPROVAL_CHECK = "manual_approval"
 
@@ -44,7 +44,7 @@ def latest_approval(change_id: int) -> Optional[Dict[str, Any]]:
 
 def evaluate(change: Dict[str, Any]) -> Dict[str, Any]:
     level = change["risk_level"]
-    required = required_checks(level)
+    required = for_change(change)["required_checks"]
     results = latest_results(change["id"])
     passed: List[str] = []
     failed: List[str] = []

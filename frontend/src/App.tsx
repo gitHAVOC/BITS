@@ -7,9 +7,14 @@ import { ConnectionPage } from "./pages/Connection";
 import { ScenariosPage } from "./pages/Scenarios";
 import { TargetPage } from "./pages/Target";
 
+import { PolicyPage } from "./pages/Policy";
+import { Insights } from "./pages/Insights";
+
 const TOOLS = [
   ["dashboard", "Target & jobs"],
   ["changes/new", "Register"],
+  ["policy", "Risk & rules"],
+  ["insights", "Pipelines & evaluation"],
   ["scenarios", "Scenarios"],
   ["connection", "Connection"],
 ] as const;
@@ -31,6 +36,8 @@ export function App() {
   else if (route[0] === "changes" && route[1] && /^\d+$/.test(route[1]))
     page = <ChangeWorkspace id={Number(route[1])} tab={route[2] ?? "overview"} />;
   else if (route[0] === "scenarios") page = <ScenariosPage />;
+  else if (path === "policy") page = <PolicyPage />;
+  else if (path === "insights") page = <Insights />;
   else if (path === "dashboard") page = <TargetPage />;
   else page = <ChangesPage />;
 

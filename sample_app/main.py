@@ -22,13 +22,14 @@ crash          ``/`` and ``/health`` answer HTTP 500
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, Query
+from fastapi.responses import FileResponse, JSONResponse
 
 FAULT_MODES = ("bad-health", "bad-version", "slow", "crash")
 FAULT_MARKER = "-fault-"
@@ -92,3 +93,21 @@ def health() -> object:
     if fault == "bad-version":
         return {"status": "UP", "version": f"{version}-unexpected"}
     return {"status": "UP", "version": version}
+
+
+def storefront() -> Path:
+    root = os.getenv("ARTIFACT_ROOT")
+    if root and (Path(root) / "current" / "VERSION").exists():
+        return Path(root) / "current"
+    return Path(__file__).parent / "store"
+
+
+@app.get("/store")
+def store() -> FileResponse:
+    return FileResponse(storefront() / "index.html")
+
+
+@app.get("/quote")
+def quote(quantity: int = Query(ge=1, le=100)) -> dict:
+    price = json.loads((storefront() / "catalog.json").read_text(encoding="utf-8"))["unit_paise"]
+    return {"paise": quantity * price, "version": read_version()}

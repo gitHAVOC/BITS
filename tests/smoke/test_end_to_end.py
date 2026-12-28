@@ -76,6 +76,8 @@ def framework(tmp_path: Path) -> Iterator[str]:
 
 def test_sample_app_root_and_health(sample_app: str) -> None:
     root = httpx.get(sample_app + "/").json()
+    assert httpx.get(sample_app + "/quote?quantity=2").json()["paise"] == 25000
+    assert "Order calculator" in httpx.get(sample_app + "/store").text
     assert root == {"application": "Sample Application", "version": "v1"}
     health = httpx.get(sample_app + "/health").json()
     assert health == {"status": "UP", "version": "v1"}

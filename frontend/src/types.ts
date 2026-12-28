@@ -11,6 +11,8 @@ export interface Factors {
 }
 
 export interface Policy {
+  revision?: number;
+  reasons?: Record<string,string>;
   risk_level: Tier;
   required_checks: string[];
   manual_approval_required: boolean;
@@ -27,6 +29,9 @@ export interface Breakdown {
 }
 
 export interface Change extends Factors {
+  component?: string;
+  change_type?: string;
+  environment?: string;
   id: number;
   title: string;
   description: string;

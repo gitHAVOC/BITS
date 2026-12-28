@@ -39,14 +39,16 @@ def py() {
 pipeline {
     agent any
 
+    triggers { pollSCM('H/15 * * * *') }
+
     options {
         disableConcurrentBuilds()
     }
 
     parameters {
-        string(name: 'CHANGE_ID', defaultValue: '1', description: 'Framework change ID')
-        string(name: 'APP_VERSION', defaultValue: 'v2', description: 'Target application version')
-        choice(name: 'DEPLOY_ADAPTER', choices: ['local', 'artifact', 'iis'],
+        string(name: 'CHANGE_ID', defaultValue: '', description: 'Blank registers change.json against the checked-out revision')
+        string(name: 'APP_VERSION', defaultValue: '', description: 'Blank uses the Jenkins build number')
+        choice(name: 'DEPLOY_ADAPTER', choices: ['artifact', 'local', 'iis'],
                description: 'Deployment target: version file, artifact directories, or IIS staging (Windows agent)')
     }
 
@@ -61,13 +63,17 @@ pipeline {
 
     stages {
         stage('Setup') {
+            // Declarative SCM jobs perform checkout before the first stage.
             steps {
                 script {
+                    dir('evidence') { deleteDir() }
                     // Parameters reach a shell, so only allow safe shapes.
-                    if (!(params.CHANGE_ID ==~ /\d+/)) {
-                        error("CHANGE_ID must be a positive integer, got '${params.CHANGE_ID}'")
+                    env.CID = params.CHANGE_ID ?: ''
+                    env.RELEASE = params.APP_VERSION ?: "build-${env.BUILD_NUMBER}"
+                    if (env.CID && !(env.CID ==~ /[1-9][0-9]*/)) {
+                        error("CHANGE_ID must be a positive integer, got '${env.CID}'")
                     }
-                    if (!(params.APP_VERSION ==~ /[A-Za-z0-9._-]+/)) {
+                    if (!(env.RELEASE ==~ /[A-Za-z0-9][A-Za-z0-9._-]{0,47}/)) {
                         error("APP_VERSION may only contain letters, digits, '.', '_' and '-'")
                     }
                     // Workspace-local virtual environment; nothing is installed globally.
@@ -93,14 +99,36 @@ pipeline {
             }
         }
 
+        stage('Build and package') {
+            steps {
+                script {
+                    if (!env.CID) {
+                        env.CID = runOutput("${py()} -m scripts.ci_evidence register")
+                    }
+                    if (!(env.CID ==~ /[1-9][0-9]*/)) { error('Invalid registered ID') }
+                    if (params.DEPLOY_ADAPTER == 'artifact') {
+                        run("${py()} -m scripts.ci_evidence baseline")
+                        run("${py()} scripts/deploy.py package --version ${env.RELEASE}")
+                    }
+                }
+            }
+        }
+
+        stage('Unit tests') {
+            steps {
+                script { run("${py()} -m pytest -q -m unit --junitxml=evidence/unit.xml") }
+            }
+            post { always { junit testResults: 'evidence/unit.xml', allowEmptyResults: true } }
+        }
+
         stage('Retrieve Risk Policy') {
             steps {
                 script {
                     RISK_LEVEL = runOutput(
-                        "${py()} scripts/fwctl.py policy --change-id ${params.CHANGE_ID} --field risk_level"
+                        "${py()} scripts/fwctl.py policy --change-id ${env.CID} --field risk_level"
                     )
                     def checks = runOutput(
-                        "${py()} scripts/fwctl.py policy --change-id ${params.CHANGE_ID} --field required_checks"
+                        "${py()} scripts/fwctl.py policy --change-id ${env.CID} --field required_checks"
                     )
                     echo "Risk level: ${RISK_LEVEL}"
                     echo "Required checks: ${checks}"
@@ -111,7 +139,7 @@ pipeline {
         stage('Risk-Based Validation') {
             steps {
                 script {
-                    run("${py()} scripts/validate.py --change-id ${params.CHANGE_ID}")
+                    run("${py()} scripts/validate.py --change-id ${env.CID}")
                 }
             }
         }
@@ -126,7 +154,7 @@ pipeline {
                     def answer
                     timeout(time: 10, unit: 'MINUTES') {
                         answer = input(
-                            message: "Approve HIGH-risk deployment of change ${params.CHANGE_ID}?",
+                            message: "Approve HIGH-risk deployment of change ${env.CID}?",
                             ok: 'Submit decision',
                             submitterParameter: 'APPROVER',
                             parameters: [
@@ -145,12 +173,12 @@ pipeline {
                                             variable: 'FRAMEWORK_API_KEY')]) {
                         withEnv(["APPROVAL_APPROVER=${answer.APPROVER}",
                                  "APPROVAL_JUSTIFICATION=${answer.JUSTIFICATION ?: ''}"]) {
-                            run("${py()} scripts/fwctl.py approve --change-id ${params.CHANGE_ID} --decision ${answer.DECISION}")
+                            run("${py()} scripts/fwctl.py approve --change-id ${env.CID} --decision ${answer.DECISION}")
                         }
                     }
                     APPROVAL_STATUS = answer.DECISION
                     if (answer.DECISION != 'APPROVED') {
-                        error("Change ${params.CHANGE_ID} rejected by ${answer.APPROVER}")
+                        error("Change ${env.CID} rejected by ${answer.APPROVER}")
                     }
                 }
             }
@@ -161,10 +189,10 @@ pipeline {
             // a latest APPROVED decision. Exit 3 means the gate is closed.
             steps {
                 script {
-                    def rc = runStatus("${py()} scripts/fwctl.py gate --change-id ${params.CHANGE_ID}")
+                    def rc = runStatus("${py()} scripts/fwctl.py gate --change-id ${env.CID}")
                     if (rc != 0) {
                         DEPLOY_STATUS = 'BLOCKED'
-                        error("Deployment gate closed for change ${params.CHANGE_ID}")
+                        error("Deployment gate closed for change ${env.CID}")
                     }
                 }
             }
@@ -178,7 +206,7 @@ pipeline {
                     // Exit codes: 0 ok, 1 verification failed + rollback ok,
                     //             2 rollback failed, 3 gate closed (nothing deployed).
                     def rc = runStatus(
-                        "${py()} scripts/deploy.py deploy --adapter ${params.DEPLOY_ADAPTER} --change-id ${params.CHANGE_ID} --version ${params.APP_VERSION} --url ${env.SAMPLE_APP_URL}"
+                        "${py()} scripts/deploy.py deploy --adapter ${params.DEPLOY_ADAPTER} --change-id ${env.CID} --version ${env.RELEASE} --url ${env.SAMPLE_APP_URL}"
                     )
                     if (rc == 0) {
                         DEPLOY_STATUS = 'SUCCESS'
@@ -202,7 +230,7 @@ pipeline {
             steps {
                 script {
                     def rc = runStatus(
-                        "${py()} scripts/deploy.py verify --adapter ${params.DEPLOY_ADAPTER} --version ${params.APP_VERSION} --url ${env.SAMPLE_APP_URL}"
+                        "${py()} scripts/deploy.py verify --adapter ${params.DEPLOY_ADAPTER} --version ${env.RELEASE} --url ${env.SAMPLE_APP_URL}"
                     )
                     if (rc == 0) {
                         VERIFY_STATUS = 'PASSED'
@@ -220,6 +248,7 @@ pipeline {
     post {
         always {
             script {
+                if (!env.CID || !(env.CID ==~ /[1-9][0-9]*/)) { return }
                 if (DEPLOY_STATUS == 'IN_PROGRESS') {
                     // Interrupted while deploy.py was running: restore the previous version.
                     def rb = runStatus("${py()} scripts/deploy.py rollback --adapter ${params.DEPLOY_ADAPTER} --url ${env.SAMPLE_APP_URL}")
@@ -234,7 +263,7 @@ pipeline {
                     APPROVAL_STATUS = (result == 'ABORTED') ? 'REJECTED' : 'PENDING'
                 }
                 def rc = runStatus(
-                    "${py()} scripts/fwctl.py record-pipeline --change-id ${params.CHANGE_ID}" +
+                    "${py()} scripts/fwctl.py record-pipeline --change-id ${env.CID}" +
                     " --build-status ${buildStatus} --approval-status ${APPROVAL_STATUS}" +
                     " --deployment-status ${DEPLOY_STATUS} --verification-status ${VERIFY_STATUS}" +
                     " --rollback-status ${ROLLBACK_STATUS}" +
@@ -242,9 +271,13 @@ pipeline {
                     " --details \"Jenkins build ${env.BUILD_NUMBER}: ${result}\""
                 )
                 if (rc != 0) {
-                    echo 'Warning: could not record the pipeline run in the framework API'
+                    unstable('Could not record pipeline result')
                 }
+                run("${py()} -m scripts.ci_evidence export --id ${env.CID}")
             }
+        }
+        cleanup {
+            archiveArtifacts artifacts: 'evidence/**', fingerprint: true, allowEmptyArchive: true
         }
     }
 }

@@ -8,7 +8,7 @@ used to decide a tier (see CLAUDE.md invariant 1).
 
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 FACTORS: Tuple[str, ...] = ("impact", "complexity", "criticality", "history")
 
@@ -86,19 +86,24 @@ def calculate_risk(
     return score_from_total(total), classify_total(total)
 
 
-def risk_breakdown(impact: int, complexity: int, criticality: int, history: int) -> dict:
+def risk_breakdown(
+    impact: int, complexity: int, criticality: int, history: int, *, config: Optional[dict] = None
+) -> dict:
     """Per-factor weighted contributions, for reports and the dashboard."""
     values = dict(zip(FACTORS, (impact, complexity, criticality, history)))
-    total = risk_total(impact, complexity, criticality, history)
+    weights = config["weights"] if config else WEIGHT_PERCENT
+    thresholds = config["thresholds"] if config else THRESHOLDS
+    parts = {name: _check_factor(name, values[name]) * weights[name] for name in FACTORS}
+    total = sum(parts.values())
     return {
         "factors": values,
-        "weights": dict(WEIGHTS),
-        "contributions": {
-            name: round(values[name] * WEIGHT_PERCENT[name] / SCALE, 2) for name in FACTORS
-        },
+        "weights": {k: v / SCALE for k, v in weights.items()},
+        "contributions": {k: v / SCALE for k, v in parts.items()},
         "risk_score": score_from_total(total),
-        "risk_level": classify_total(total),
-        "thresholds": dict(THRESHOLDS),
+        "risk_level": next(
+            (tier for tier in ("HIGH", "MEDIUM") if total >= thresholds[tier] * SCALE), "LOW"
+        ),
+        "thresholds": dict(thresholds),
     }
 
 

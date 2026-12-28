@@ -12,6 +12,34 @@ function renderApp(fetcher: typeof fetch, hash = "#/changes") {
 const TARGET = { url: "u", reachable: true, status: "UP", version: "v1", deployed_version: "v1", http_status: 200, history: [] };
 
 describe("App", () => {
+  it("previews risk settings without allowing public edits", async () => {
+    const policy = {weights:{impact:35,complexity:25,criticality:25,history:15},
+      thresholds:{MEDIUM:40,HIGH:70},rules:{Database:["integration_tests"]}};
+    renderApp(fakeFetch({
+      "GET /api/config": () => ({body:CONFIG}),
+      "GET /api/health": () => ({body:{status:"UP"}}),
+      "GET /api/target": () => ({body:TARGET}),
+      "GET /api/settings": () => ({body:{active:{...policy,revision:1},defaults:policy,editable:false,history:[]}}),
+    }), "#/policy");
+    expect(await screen.findByRole("checkbox",{name:"Database integration_tests"})).toBeChecked();
+    expect(screen.queryByRole("button",{name:"Publish policy"})).toBeNull();
+    await userEvent.clear(screen.getByLabelText("impact"));
+    expect(screen.getByRole("alert")).toHaveTextContent("Weights must total");
+    await userEvent.click(screen.getByRole("button",{name:"Load defaults"}));
+    expect(screen.getByLabelText("impact")).toHaveValue(35);
+  });
+  it("lists pipeline results with links to their change", async () => {
+    renderApp(fakeFetch({
+      "GET /api/config": () => ({body:CONFIG}),
+      "GET /api/health": () => ({body:{status:"UP"}}),
+      "GET /api/target": () => ({body:TARGET}),
+      "GET /api/reports/summary": () => ({body:{total_changes:1}}),
+      "GET /api/reports/pipelines": () => ({body:[{id:1,change_id:3,title:"Test release",created_at:"2026-12-01T12:00:00Z",details:"Jenkins build 8"}]}),
+      "GET /api/reports/experiments": () => ({body:{total_runs:0,experiments:{}}}),
+    }), "#/insights");
+    expect(await screen.findByRole("link",{name:"Test release"})).toHaveAttribute("href","#/changes/3");
+    expect(screen.getByText("Jenkins build 8")).toBeInTheDocument();
+  });
   it("asks for a key when the server has authentication on, and keeps it in memory", async () => {
     const user = userEvent.setup();
     const fetcher = fakeFetch({

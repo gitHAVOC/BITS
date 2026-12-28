@@ -21,7 +21,12 @@ def _rows(rows: List[sqlite3.Row]) -> List[Dict[str, Any]]:
 
 
 def insert_change(
-    title: str, description: str, factors: Dict[str, int], score: float, level: str
+    title: str,
+    description: str,
+    factors: Dict[str, int],
+    score: float,
+    level: str,
+    metadata: Optional[dict] = None,
 ) -> int:
     with transaction() as db:
         cursor = db.execute(
@@ -43,6 +48,18 @@ def insert_change(
             ),
         )
         change_id = int(cursor.lastrowid or 0)
+        if metadata:
+            db.execute(
+                "UPDATE changes SET change_type=?, environment=?, "
+                "component=?, policy_json=? WHERE id=?",
+                (
+                    metadata["change_type"],
+                    metadata["environment"],
+                    metadata["component"],
+                    metadata["policy_json"],
+                    change_id,
+                ),
+            )
         audit_event(db, change_id, "CHANGE_CREATED", f"Score={score}; Level={level}")
     return change_id
 

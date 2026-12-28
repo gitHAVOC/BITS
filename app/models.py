@@ -27,7 +27,15 @@ VerificationStatus = Literal["NOT_STARTED", "PASSED", "FAILED", "SKIPPED"]
 RollbackStatus = Literal["NOT_REQUIRED", "ATTEMPTED", "SUCCESS", "FAILED"]
 
 
+ChangeType = Literal[
+    "General", "Feature", "Bug fix", "Configuration", "Database", "Dependency", "Security"
+]
+
+
 class ChangeRequest(BaseModel):
+    change_type: ChangeType = "General"
+    environment: Literal["Development", "Testing", "Staging"] = "Staging"
+    component: str = Field(default="Application", min_length=1, max_length=80)
     title: str = Field(min_length=3, max_length=150)
     description: str = Field(min_length=5, max_length=5000)
     impact: int = Field(ge=0, le=100, strict=True)
