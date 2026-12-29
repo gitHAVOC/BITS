@@ -582,8 +582,8 @@ def submit_job(
     _jobs_or_403()
     if request.change_id is not None:
         change_or_404(request.change_id)
-    if request.force and auth_enabled() and principal.role != "admin":
-        raise HTTPException(status_code=403, detail="only an admin may force past the gate")
+    if auth_enabled() and principal.role != "admin" and (request.kind != "validate" or request.force):
+        raise HTTPException(status_code=403, detail="Only admins may deploy or override gates")
     params = request.model_dump()
     params["version"] = request.effective_version()
     api_url = os.environ.get("JOBS_API_URL")

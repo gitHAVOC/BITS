@@ -2,7 +2,7 @@
 // record pipeline runs, and read the audit trail.
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { errorText } from "../api";
-import { go, useApp } from "../context";
+import { go, usePermissions, useApp } from "../context";
 import { FactorInputs, PreviewPanel, usePreview } from "../components/RiskForm";
 import {
   Card, Contributions, ErrorNote, JobView, ResultStatus, RiskMeter, Status, TierBadge, when,
@@ -36,20 +36,27 @@ export function ChangeWorkspace({ id, tab }: { id: number; tab: string }) {
   const { api } = useApp();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const active = (TABS.find(([t]) => t === tab)?.[0] ?? "overview") as TabId;
+  const {admin, register, decide} = usePermissions();
+  const tabs = TABS.filter(([t]) => admin || t === "overview" ||
+    (t === "approve" && decide) || (t === "validate" && register));
+  const active = (tabs.find(([t]) => t === tab)?.[0] ?? "overview") as TabId;
+
+  useEffect(() => {
+    if (active !== tab) window.location.replace("#/changes/" + id + "/overview");
+  }, [active, tab, id]);
 
   const reload = useCallback(async () => {
     try {
       const [change, breakdown, gate, validations, approvals, pipelines, audit] = await Promise.all([
-        api.change(id), api.breakdown(id), api.gate(id), api.validations(id), api.approvals(id),
-        api.pipelines(id), api.audit(id),
+        api.change(id), api.breakdown(id), api.gate(id), register ? api.validations(id) : [], decide ? api.approvals(id) : [],
+        admin ? api.pipelines(id) : [], admin ? api.audit(id) : [],
       ]);
       setData({ change, breakdown, gate, validations, approvals, pipelines, audit });
       setError(null);
     } catch (err) {
       setError(errorText(err));
     }
-  }, [api, id]);
+  }, [api, id, admin, register, decide]);
 
   useEffect(() => {
     reload();
@@ -63,7 +70,7 @@ export function ChangeWorkspace({ id, tab }: { id: number; tab: string }) {
   return (
     <div className="stack">
       <div className="page-head"><a href="#/changes">&larr; All changes</a>
-        <a download={"change-"+id+".json"} href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data,null,2))}>Download change evidence</a>
+        {admin && <a download={"change-"+id+".json"} href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data,null,2))}>Download change evidence</a>}
       </div>
       <div className="page-head">
         <div>
@@ -75,7 +82,7 @@ export function ChangeWorkspace({ id, tab }: { id: number; tab: string }) {
         </div>
       </div>
       <nav className="tabs" aria-label="Change sections">
-        {TABS.map(([t, label]) => (
+        {tabs.map(([t, label]) => (
           <a key={t} href={`#/changes/${id}/${t}`} aria-current={active === t ? "page" : undefined}>{label}</a>
         ))}
       </nav>
@@ -122,6 +129,7 @@ function GateCard({ gate }: { gate: Gate }) {
 
 function OverviewTab({ data, reload }: TabProps) {
   const { api } = useApp();
+  const {admin} = usePermissions();
   const { change, breakdown } = data;
   const [factors, setFactors] = useState<Factors>({
     impact: change.impact, complexity: change.complexity, criticality: change.criticality, history: change.history,
@@ -156,6 +164,7 @@ function OverviewTab({ data, reload }: TabProps) {
         <p className="muted">Created {when(change.created_at)}</p>
       </Card>
       <GateCard gate={data.gate} />
+      {admin && <>
       <Card title="Reassess">
         <p className="muted">Raising the tier invalidates earlier results for the checks the new tier adds.</p>
         <form onSubmit={reassess} className="stack">
@@ -168,6 +177,7 @@ function OverviewTab({ data, reload }: TabProps) {
       <Card title="Preview of the new factors">
         <PreviewPanel preview={preview} error={previewError} />
       </Card>
+      </>}
     </div>
   );
 }
@@ -202,6 +212,7 @@ function JobsDisabledNote() {
 
 function ValidateTab({ data, reload }: TabProps) {
   const { api, config } = useApp();
+  const {admin} = usePermissions();
   const { change, validations } = data;
   const [mode, setMode] = useState<"risk-based" | "conventional">("risk-based");
   const [inject, setInject] = useState<string[]>([]);
@@ -233,7 +244,7 @@ function ValidateTab({ data, reload }: TabProps) {
           <label><input type="radio" name="mode" checked={mode === "conventional"} onChange={() => setMode("conventional")} />
             {" "}Conventional: all checks (Experiment A baseline)</label>
         </fieldset>
-        <fieldset>
+        {admin && <fieldset>
           <legend>Inject a defect (test-only)</legend>
           <p className="muted">The named check runs, then is forced to FAIL. A defect in a check the
             tier does not run is not detected: that is the trade-off being tested.</p>
@@ -244,7 +255,7 @@ function ValidateTab({ data, reload }: TabProps) {
               {" "}<code>{c}</code>{policyChecks.includes(c) ? "" : <span className="muted"> (outside policy)</span>}
             </label>
           ))}
-        </fieldset>
+        </fieldset>}
         <button type="button" className="primary" disabled={!config?.jobs_enabled || runner.busy}
                 onClick={() => runner.run({ kind: "validate", change_id: change.id, mode, inject_failure: inject })}>
           {runner.busy ? "Running..." : "Run validation"}
@@ -271,7 +282,7 @@ function ValidateTab({ data, reload }: TabProps) {
             </tbody>
           </table>
         </div>
-        <h3>Record a result by hand</h3>
+        {admin && <><h3>Record a result by hand</h3>
         <form onSubmit={recordManual} className="row wrap">
           <label>Check{" "}
             <select value={manual.check_name} onChange={(e) => setManual({ ...manual, check_name: e.target.value })}>
@@ -288,7 +299,7 @@ function ValidateTab({ data, reload }: TabProps) {
           </label>
           <button type="submit">Record</button>
         </form>
-        <ErrorNote error={manualError} />
+        <ErrorNote error={manualError} /></>}
       </Card>
     </div>
   );

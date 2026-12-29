@@ -95,6 +95,7 @@ export function AppProvider({ children, fetcher }: { children: ReactNode; fetche
   }, [api, needsKey]);
 
   useEffect(() => {
+    if (activeKey && activeKey.role !== "admin") return;
     if (DEFAULT_API_BASE && apiBase === DEFAULT_API_BASE && !activeKey) return;
     refreshStatus();
     const timer = setInterval(refreshStatus, 5000);
@@ -137,4 +138,11 @@ export function useRoute(): string[] {
 
 export function go(path: string): void {
   window.location.hash = path.startsWith("#") ? path : `#/${path.replace(/^\//, "")}`;
+}
+
+export function usePermissions() {
+  const {activeKey, config} = useApp();
+  const role = activeKey?.role ?? (config?.auth_enabled === false ? "admin" : null);
+  const admin = role === "admin";
+  return {admin, register: admin || role === "submitter", decide: admin || role === "approver"};
 }

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { LoginPage } from "./pages/Login";
-import { DEFAULT_API_BASE, go, useApp, useRoute } from "./context";
+import { DEFAULT_API_BASE, go, usePermissions, useApp, useRoute } from "./context";
 import { Status } from "./components/ui";
 import { ChangesPage, NewChangePage } from "./pages/Changes";
 import { ChangeWorkspace } from "./pages/ChangeWorkspace";
@@ -22,29 +22,35 @@ const TOOLS = [
 export function App() {
   const route = useRoute();
   const { needsKey, config, configError, apiUp, activeKey, target, api, keys, removeKey, apiBase } = useApp();
+  const {admin, register} = usePermissions();
   const path = route[0] === "target" ? "dashboard" : route.join("/");
   const dashboard = TOOLS.some(([href]) => href === path) || needsKey || !!configError;
 
   const signedOut = Boolean(DEFAULT_API_BASE) && apiBase === DEFAULT_API_BASE && !activeKey;
+  const restricted = !!activeKey && !admin &&
+    (dashboard || (route[0] === "changes" && route[1] === "new" && !register));
   useEffect(() => {
     if (signedOut) {
       if (path !== "login") window.location.replace("#/login");
+    } else if (restricted) {
+      if (!configError) window.location.replace("#/changes");
     } else if ((needsKey || configError) && path !== "connection") {
       go("connection");
     } else if (path === "login") {
       go("changes");
     }
-  }, [signedOut, needsKey, configError, path]);
+  }, [restricted, signedOut, needsKey, configError, path]);
 
   if (signedOut) return <LoginPage />;
-  if (path === "login") return null;
+  if (restricted && configError) return <main role="alert">Connection unavailable. Reload to reconnect.</main>;
+  if (restricted || path === "login") return null;
 
   let page;
   if (route[0] === "connection") page = <ConnectionPage />;
   else if (needsKey || configError) page = <ConnectionPage />;
   else if (route[0] === "changes" && route[1] === "new") page = <NewChangePage />;
   else if (route[0] === "changes" && route[1] && /^\d+$/.test(route[1]))
-    page = <ChangeWorkspace id={Number(route[1])} tab={route[2] ?? "overview"} />;
+    page = <ChangeWorkspace key={route[1] + activeKey?.name} id={Number(route[1])} tab={route[2] ?? "overview"} />;
   else if (route[0] === "scenarios") page = <ScenariosPage />;
   else if (path === "policy") page = <PolicyPage />;
   else if (path === "insights") page = <Insights />;
@@ -60,7 +66,7 @@ export function App() {
         <div className="brand"><span>Design and Development of a Risk-Based Automated Framework for Software Change Validation and Deployment Verification</span></div>
         <nav aria-label="Main">
           <a href="#/changes" aria-current={!dashboard ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg>Changes</a>
-          <a href="#/dashboard" aria-current={dashboard ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z"/></svg>Dashboard</a>
+          {admin && <a href="#/dashboard" aria-current={dashboard ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z"/></svg>Dashboard</a>}
         </nav>
         {activeKey ? <button type="button" onClick={() => keys.forEach(k => removeKey(k.key))}>
           Sign out · {activeKey.role}
@@ -69,7 +75,7 @@ export function App() {
         {!dashboard && (
           <nav className="tabs" aria-label="Changes">
             <a href="#/changes" aria-current={path !== "changes/new" ? "page" : undefined}>Change list</a>
-            <a href="#/changes/new" aria-current={path === "changes/new" ? "page" : undefined}>Register</a>
+            {register && <a href="#/changes/new" aria-current={path === "changes/new" ? "page" : undefined}>Register</a>}
           </nav>
         )}
         {dashboard && (

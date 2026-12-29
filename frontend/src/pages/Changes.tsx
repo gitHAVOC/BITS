@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { errorText } from "../api";
-import { go, useApp } from "../context";
+import { go, usePermissions, useApp } from "../context";
 import { Card, ErrorNote, Status, TierBadge, when } from "../components/ui";
 import { FactorInputs, PRESETS, PreviewPanel, usePreview } from "../components/RiskForm";
 import type { ChangePage, Factors } from "../types";
 
 export function ChangesPage() {
+  const { register } = usePermissions();
   const { api } = useApp();
   const [tier, setTier] = useState("ALL");
   const [page, setPage] = useState(1);
@@ -40,8 +41,8 @@ export function ChangesPage() {
               <circle cx="67" cy="56" r="14" fill="#86edbd"/><path d="m60 56 5 5 9-10" stroke="#103b37"/>
             </svg>
             <h2>{tier === "ALL" ? "No changes yet" : "No matching changes"}</h2>
-            <p className="muted">{tier === "ALL" ? "Register a change to review its risk and required checks." : "Choose another risk tier to see more records."}</p>
-            {tier === "ALL" && <a href="#/changes/new">Register a change →</a>}
+            <p className="muted">{tier === "ALL" ? (register ? "Register a change to review its risk and required checks." : "Submitted changes will appear here for review.") : "Choose another risk tier to see more records."}</p>
+            {register && tier === "ALL" && <a href="#/changes/new">Register a change →</a>}
           </div>}
         {data && data.items.length > 0 && (
           <div className="table-wrap">
