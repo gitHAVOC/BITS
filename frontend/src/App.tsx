@@ -12,7 +12,6 @@ import { Insights } from "./pages/Insights";
 
 const TOOLS = [
   ["dashboard", "Target & jobs"],
-  ["changes/new", "Register"],
   ["policy", "Risk & rules"],
   ["insights", "Pipelines & evaluation"],
   ["scenarios", "Scenarios"],
@@ -54,6 +53,12 @@ export function App() {
         </nav>
       </header>
       <main id="main" tabIndex={-1} className="stack">
+        {!dashboard && (
+          <nav className="tabs" aria-label="Changes">
+            <a href="#/changes" aria-current={path !== "changes/new" ? "page" : undefined}>Change list</a>
+            <a href="#/changes/new" aria-current={path === "changes/new" ? "page" : undefined}>Register</a>
+          </nav>
+        )}
         {dashboard && (
           <>
             <nav className="tabs" aria-label="Dashboard tools">

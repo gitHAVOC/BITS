@@ -104,10 +104,12 @@ describe("App", () => {
     const main = screen.getByRole("navigation", { name: "Main" });
     expect(Array.from(main.querySelectorAll("a"), a => a.textContent)).toEqual(["Changes", "Dashboard"]);
     expect(screen.queryByText("auth off")).toBeNull();
+    expect(screen.getByRole("link", { name: "Register" })).toHaveAttribute("href", "#/changes/new");
     await userEvent.click(screen.getByRole("link", { name: "Dashboard" }));
     expect(await screen.findByRole("heading", { name: "Deployment target" })).toBeInTheDocument();
     expect(screen.getByText("auth off")).toBeInTheDocument();
-    for (const name of ["Register", "Scenarios", "Target & jobs", "Connection"]) {
+    expect(screen.queryByRole("link", { name: "Register" })).toBeNull();
+    for (const name of ["Scenarios", "Target & jobs", "Connection"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
   });

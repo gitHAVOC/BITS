@@ -21,10 +21,7 @@ export function ChangesPage() {
 
   return (
     <div className="stack">
-      <div className="page-head">
-        <h1>Changes</h1>
-        <button type="button" className="primary" onClick={() => go("changes/new")}>Register a change</button>
-      </div>
+      <h1>Changes</h1>
       <div className="segmented" role="group" aria-label="Filter by tier">
         {["ALL", "LOW", "MEDIUM", "HIGH"].map((t) => (
           <button key={t} type="button" aria-pressed={tier === t} onClick={() => { setTier(t); setPage(1); }}>
