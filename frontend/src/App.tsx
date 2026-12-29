@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { go, useApp, useRoute } from "./context";
+import { LoginPage } from "./pages/Login";
+import { DEFAULT_API_BASE, go, useApp, useRoute } from "./context";
 import { Status } from "./components/ui";
 import { ChangesPage, NewChangePage } from "./pages/Changes";
 import { ChangeWorkspace } from "./pages/ChangeWorkspace";
@@ -20,13 +21,23 @@ const TOOLS = [
 
 export function App() {
   const route = useRoute();
-  const { needsKey, config, configError, apiUp, activeKey, target, api, keys, removeKey } = useApp();
+  const { needsKey, config, configError, apiUp, activeKey, target, api, keys, removeKey, apiBase } = useApp();
   const path = route[0] === "target" ? "dashboard" : route.join("/");
   const dashboard = TOOLS.some(([href]) => href === path) || needsKey || !!configError;
 
+  const signedOut = Boolean(DEFAULT_API_BASE) && apiBase === DEFAULT_API_BASE && !activeKey;
   useEffect(() => {
-    if ((needsKey || configError) && route[0] !== "connection") go("connection");
-  }, [needsKey, configError, route]);
+    if (signedOut) {
+      if (path !== "login") window.location.replace("#/login");
+    } else if ((needsKey || configError) && path !== "connection") {
+      go("connection");
+    } else if (path === "login") {
+      go("changes");
+    }
+  }, [signedOut, needsKey, configError, path]);
+
+  if (signedOut) return <LoginPage />;
+  if (path === "login") return null;
 
   let page;
   if (route[0] === "connection") page = <ConnectionPage />;

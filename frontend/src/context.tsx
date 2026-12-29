@@ -55,7 +55,7 @@ export function AppProvider({ children, fetcher }: { children: ReactNode; fetche
   const [target, setTarget] = useState<TargetStatus | null>(null);
 
   const activeKey = keys.find((k) => k.key === activeKeyValue) ?? null;
-  const [apiBase, setApiBaseState] = useState<string>(initialApiBase);
+  const [apiBase, setApiBaseState] = useState<string>(() => DEFAULT_API_BASE || initialApiBase());
   const setApiBase = (value: string) => {
     const clean = value.trim().replace(/\/+$/, "");
     if (clean !== apiBase) {
@@ -95,10 +95,11 @@ export function AppProvider({ children, fetcher }: { children: ReactNode; fetche
   }, [api, needsKey]);
 
   useEffect(() => {
+    if (DEFAULT_API_BASE && apiBase === DEFAULT_API_BASE && !activeKey) return;
     refreshStatus();
     const timer = setInterval(refreshStatus, 5000);
     return () => clearInterval(timer);
-  }, [refreshStatus]);
+  }, [refreshStatus, apiBase, activeKey]);
 
   const value: AppState = {
     api, approverApi, config, configError, keys, activeKey, apiUp, target, refreshStatus, needsKey,

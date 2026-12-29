@@ -278,3 +278,9 @@ td a:hover,.empty-list a:hover{text-decoration:underline}
   .pills:before{width:100%}
   main.stack{gap:14px}
 }
+
+.login-screen { min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:20px;
+  background:radial-gradient(ellipse at top, #204759, #102c3c 68%); max-width:none; }
+.login-screen .role-login { margin:0; padding:clamp(22px,5vw,36px); gap:16px; box-shadow:0 18px 54px #00151f50; }
+.login-screen :is(select,input,button) { width:100%; min-height:44px; font-size:16px; }
+.login-screen button.primary { margin-top:8px; background:#94edc4; color:#103635; }
