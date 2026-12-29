@@ -55,7 +55,7 @@
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--page); color: var(--ink); }
 a { color: var(--accent); }
-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; }
+code { font-family:inherit; font-size: 0.88em; }
 h1 { font-size: 1.45rem; margin: 0 0 4px; }
 h2 { font-size: 1.02rem; margin: 0; }
 h3 { font-size: 0.95rem; margin: 16px 0 8px; }
@@ -125,7 +125,7 @@ table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
 th { text-align: left; color: var(--ink-2); font-weight: 500; font-size: 0.83rem; border-bottom: 1px solid var(--axis); padding: 7px 8px; }
 td { border-bottom: 1px solid var(--grid); padding: 8px; vertical-align: top; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-td.details { font-family: ui-monospace, Menlo, monospace; font-size: 0.78rem; word-break: break-word; color: var(--ink-2); }
+td.details { font-family:inherit; font-size: 0.78rem; word-break: break-word; color: var(--ink-2); }
 tr.invalidated td { opacity: 0.55; }
 .table-wrap { overflow-x: auto; }
 .pager { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--ink-2); }
@@ -210,7 +210,7 @@ summary { cursor:pointer; font-weight:600; }
   --border:#d4dfe5; --grid:#e2e9ed; --axis:#97aab6; --accent:#075dac;
   --good-ink:#126941; --critical-ink:#ae3037; --radius:7px;
   --selected:#e3f2ff; --tier-low:#269562; --tier-medium:#d99511; --tier-high:#d74750;
-  font-family:"Segoe UI",Arial,sans-serif;
+  font-family:"Roboto Condensed",Arial,sans-serif;
 }
 @media(prefers-color-scheme:dark){
   :root{--page:#101e28;--surface:#192e3a;--surface-2:#233c4b;--ink:#edf6fa;--ink-2:#b3c7d1;
@@ -284,3 +284,14 @@ td a:hover,.empty-list a:hover{text-decoration:underline}
 .login-screen .role-login { margin:0; padding:clamp(22px,5vw,36px); gap:16px; box-shadow:0 18px 54px #00151f50; }
 .login-screen :is(select,input,button) { width:100%; min-height:44px; font-size:16px; }
 .login-screen button.primary { margin-top:8px; background:#94edc4; color:#103635; }
+
+@font-face {
+  font-family:"Roboto Condensed";
+  src:url("/fonts/roboto-condensed.woff2") format("woff2");
+  font-weight:100 900;
+  font-display:swap;
+}
+pre,option,kbd,samp,svg text { font-family:inherit; }
+.login-screen { align-content:center; gap:clamp(22px,4vh,40px); grid-template-columns:minmax(0,1fr); }
+.login-screen h1 { margin:0; max-width:42rem; text-align:center; text-wrap:balance;
+  font-size:clamp(1.35rem,3vw,2rem); font-weight:600; line-height:1.24; color:#f4fbff; }
