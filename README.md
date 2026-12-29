@@ -110,7 +110,7 @@ make console-test             # typecheck + Vitest
 
 **Hosted (no local setup):** the console is at <https://githavoc.github.io/> (built from
 `frontend/`, published in the [`gitHAVOC.github.io`](https://github.com/gitHAVOC/gitHAVOC.github.io)
-repository) and talks to the public demo API at <https://bits-api-production.up.railway.app>. Railway builds the Dockerfile from `main` and runs `python scripts/serve.py` on port 8000 to start the API and sample target. The public demo allows jobs without authentication and rate limits writes. Local SQLite data resets on redeploy. The Render blueprint is an alternate deployment. To point the console at a backend on your own machine,
+repository) and talks to the public demo API at <https://bits-api-production.up.railway.app>. Railway deploys from `main` and runs `python scripts/serve.py` on port 8000 to start the API and sample target. The public demo allows jobs without authentication and rate limits writes. Railway keeps the SQLite database and target version files on the bits-data volume across redeploys. The Render blueprint is an alternate deployment. To point the console at a backend on your own machine,
 enter `http://127.0.0.1:8000` on its Connection page and run `make console-stack` (Chrome,
 Firefox or Edge; Safari blocks public pages from calling `127.0.0.1`).
 
@@ -270,3 +270,12 @@ docker compose up --build    # framework :8000 (dev profile), sample app :9000, 
 
 `docs/AUDIT.md` (baseline audit), `docs/DECISIONS.md` (design decisions), `docs/prs/`
 (per-phase change descriptions).
+
+## Railway storage
+
+Mount one persistent volume at `/data` on the production `bits-api` service.
+Set `RAILWAY_RUN_UID=0` for mount setup and `BITS_REQUIRE_VOLUME=1` to prevent startup
+without the mount. The launcher prepares `/data/bits` and switches to UID 10001 before
+starting either server. Keep a single replica. SQLite, the current and previous target
+versions, and version history share the volume. Keep the same volume attached when
+redeploying. Back up the volume separately before replacing or deleting it.

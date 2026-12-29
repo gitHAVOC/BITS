@@ -1,4 +1,4 @@
-"""Run the framework in one container (used by Render, see render.yaml).
+"""Run the framework in one container (Railway and Render).
 
 Starts the sample application (the deployment target) on 127.0.0.1:$SAMPLE_APP_PORT inside
 the container, then the framework API on 0.0.0.0:$PORT in the foreground. Jobs started by
@@ -13,7 +13,33 @@ import subprocess
 import sys
 
 
+def configure_storage() -> None:
+    """Use the attached Railway volume and drop startup privileges before serving."""
+    if not os.getenv("RAILWAY_VOLUME_MOUNT_PATH"):
+        if os.getenv("BITS_REQUIRE_VOLUME") == "1":
+            raise RuntimeError("Missing Railway volume. Refusing to start with empty storage.")
+        return
+    if os.environ["RAILWAY_VOLUME_MOUNT_PATH"] != "/data" or not os.path.ismount("/data"):
+        raise RuntimeError("Expected the Railway volume mounted at /data")
+    root = "/data/bits"
+    os.makedirs(root, mode=0o700, exist_ok=True)
+    if os.geteuid() == 0:
+        os.chown(root, 10001, 10001, follow_symlinks=False)
+        os.setgroups([])
+        os.setgid(10001)
+        os.setuid(10001)
+    for key, filename in {
+        "DB_PATH": "framework.db",
+        "VERSION_FILE": "current_version.txt",
+        "BACKUP_FILE": "previous_version.txt",
+        "VERSION_HISTORY_FILE": "version_history.txt",
+    }.items():
+        os.environ[key] = os.path.join(root, filename)
+    print("Using Railway volume at /data/bits", flush=True)
+
+
 def main() -> int:
+    configure_storage()
     port = os.environ.get("PORT", "8000")
     sample_port = os.environ.get("SAMPLE_APP_PORT", "9000")
     env = dict(os.environ)
