@@ -32,7 +32,7 @@ export function LoginPage() {
 
   return (
     <main className="login-screen">
-        <h1>{document.title}</h1>
+        <h1><img className="bits-emblem" src={import.meta.env.BASE_URL + "bits-pilani.png"} alt="BITS Pilani" /><span>{document.title}</span></h1>
         <form aria-label="Sign in" className="card stack role-login" onSubmit={login}>
           <label htmlFor="username">Username</label>
           <select id="username" autoComplete="username" value={username} disabled={busy}

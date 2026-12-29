@@ -295,3 +295,8 @@ pre,option,kbd,samp,svg text { font-family:inherit; }
 .login-screen { align-content:center; gap:clamp(22px,4vh,40px); grid-template-columns:minmax(0,1fr); }
 .login-screen h1 { margin:0; max-width:42rem; text-align:center; text-wrap:balance;
   font-size:clamp(1.35rem,3vw,2rem); font-weight:600; line-height:1.24; color:#f4fbff; }
+
+.bits-emblem { width:38px; height:38px; flex:none; object-fit:contain; }
+.login-screen h1 { display:flex; align-items:center; gap:clamp(10px,2vw,18px); max-width:47rem; text-align:left; }
+.login-screen .bits-emblem { width:clamp(42px,7vw,64px); height:auto; }
+@media(max-width:600px){ .brand .bits-emblem { width:32px; height:32px; } }

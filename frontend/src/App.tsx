@@ -63,7 +63,7 @@ export function App() {
         Skip to content
       </a>
       <header className="topbar">
-        <div className="brand"><span>Design and Development of a Risk-Based Automated Framework for Software Change Validation and Deployment Verification</span></div>
+        <div className="brand"><img className="bits-emblem" src={import.meta.env.BASE_URL + "bits-pilani.png"} alt="BITS Pilani" /><span>Design and Development of a Risk-Based Automated Framework for Software Change Validation and Deployment Verification</span></div>
         <nav aria-label="Main">
           <a href="#/changes" aria-current={!dashboard ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg>Changes</a>
           {admin && <a href="#/dashboard" aria-current={dashboard ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z"/></svg>Dashboard</a>}
