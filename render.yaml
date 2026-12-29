@@ -3,10 +3,12 @@
 # The test console on https://githavoc.github.io/ calls this service.
 services:
   - type: web
-    name: bits-api
+    name: bits-api-v2
     runtime: python
     plan: free
-    branch: phase-10-console
+    branch: main
+    region: singapore
+    autoDeployTrigger: commit
     buildCommand: pip install -r requirements.txt
     startCommand: python scripts/serve.py
     healthCheckPath: /api/health

@@ -110,13 +110,13 @@ make console-test             # typecheck + Vitest
 
 **Hosted (no local setup):** the console is at <https://githavoc.github.io/> (built from
 `frontend/`, published in the [`gitHAVOC.github.io`](https://github.com/gitHAVOC/gitHAVOC.github.io)
-repository) and talks to the public demo API at <https://bits-api-siu2.onrender.com>, a Render
+repository) and talks to the public demo API at <https://bits-api-v2.onrender.com>, a Render
 web service built from this repository (`render.yaml`, started by `scripts/serve.py`, which runs
 the API and the sample deployment target in one container). The demo has no API keys, jobs on
 and rate-limited writes; its data resets on every redeploy, and the free plan sleeps when idle,
 so the first request can take about a minute and a HIGH validation (smoke suite) a few
-minutes. Render is not linked to GitHub with webhooks here, so redeploy after pushing from
-the Render dashboard (Manual Deploy). To point the console at a backend on your own machine,
+minutes. Render tracks `main`. If a push does not start a deploy, use Manual Deploy in
+the Render dashboard. To point the console at a backend on your own machine,
 enter `http://127.0.0.1:8000` on its Connection page and run `make console-stack` (Chrome,
 Firefox or Edge; Safari blocks public pages from calling `127.0.0.1`).
 
