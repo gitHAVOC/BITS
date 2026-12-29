@@ -90,6 +90,13 @@ def authenticate(raw_key: str) -> Optional[Principal]:
     if len(parts) != 3 or parts[0] != KEY_PREFIX:
         return None
     _, key_id, secret = parts
+    # Hosted role credentials are independently generated 192-bit random tokens.
+    # Only their role-bound digests are provisioned on the API service.
+    if key_id in ROLES:
+        digest = os.getenv(f"BITS_{key_id.upper()}_SHA256", "")
+        if not digest or not hmac.compare_digest(_hash(secret, key_id), digest):
+            return None
+        return Principal(name=key_id, role=key_id, key_id=key_id)
     with reader() as db:
         row = db.execute(
             "SELECT name, role, salt, key_hash, revoked_at FROM api_keys WHERE key_id = ?",

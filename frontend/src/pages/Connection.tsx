@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { errorText } from "../api";
-import { DEFAULT_API_BASE, useApp } from "../context";
+import { DEFAULT_API_BASE, go, useApp } from "../context";
 import { Card, ErrorNote, Status } from "../components/ui";
 
 export function ConnectionPage() {
@@ -13,6 +13,31 @@ export function ConnectionPage() {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const [username, setUsername] = useState("admin");
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState<string | null>(null);
+
+  async function login(e: FormEvent) {
+    e.preventDefault();
+    if (busy || !password) return;
+    const key = "bits_" + username + "_" + password;
+    setBusy(true);
+    setLoginError(null);
+    try {
+      const me = await api.withKey(key).whoami();
+      if (me.role !== username || me.name !== username) throw new Error();
+      keys.forEach(k => removeKey(k.key));
+      addKey({key, name: me.name, role: me.role});
+      setActive(key);
+      go(username === "admin" ? "policy" : "changes");
+    } catch {
+      setLoginError("Unable to sign in. Check the username, password and API connection.");
+    } finally {
+      setPassword("");
+      setBusy(false);
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -33,6 +58,25 @@ export function ConnectionPage() {
 
   return (
     <div className="stack">
+      {config?.auth_enabled && !activeKey && apiBase === DEFAULT_API_BASE && (
+        <form className="card stack role-login" onSubmit={login}>
+          <h1>Sign in</h1>
+          <label htmlFor="username">Username</label>
+          <select id="username" autoComplete="username" value={username} disabled={busy}
+            onChange={e => {setUsername(e.target.value); setPassword(""); setLoginError(null);}}>
+            <option value="admin">admin</option>
+            <option value="approver">approver</option>
+            <option value="submitter">submitter</option>
+          </select>
+          <label htmlFor="password">Password</label>
+          <input id="password" type="password" autoComplete="current-password" required
+            value={password} onChange={e => setPassword(e.target.value)} disabled={busy}/>
+          <ErrorNote error={loginError}/>
+          <button type="submit" className="primary" disabled={busy || !password}>
+            {busy ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+      )}
       <h1>Connection</h1>
       <div className="grid two">
         <Card title="Backend">
@@ -41,7 +85,7 @@ export function ConnectionPage() {
             <input id="api-base" className="grow-input" value={baseDraft} spellCheck={false}
                    placeholder="same origin (served by the backend)"
                    onChange={(e) => setBaseDraft(e.target.value)} />
-            <button type="submit">Connect</button>
+            <button disabled={busy} type="submit">Connect</button>
           </form>
           {DEFAULT_API_BASE && apiBase !== DEFAULT_API_BASE && (
             <p>
@@ -103,7 +147,7 @@ export function ConnectionPage() {
           </dl>
           <ErrorNote error={configError} />
         </Card>
-        <Card title="API keys">
+        <Card title="Advanced · API keys">
           {config && !config.auth_enabled && (
             <p className="muted">Authentication is off, so no key is needed. Every action runs as
               <code> dev-unauthenticated</code>.</p>

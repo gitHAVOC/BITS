@@ -110,7 +110,7 @@ make console-test             # typecheck + Vitest
 
 **Hosted (no local setup):** the console is at <https://githavoc.github.io/> (built from
 `frontend/`, published in the [`gitHAVOC.github.io`](https://github.com/gitHAVOC/gitHAVOC.github.io)
-repository) and talks to the public demo API at <https://bits-api-production.up.railway.app>. Railway deploys from `main` and runs `python scripts/serve.py` on port 8000 to start the API and sample target. The public demo allows jobs without authentication and rate limits writes. Railway keeps the SQLite database and target version files on the bits-data volume across redeploys. The Render blueprint is an alternate deployment. To point the console at a backend on your own machine,
+repository) and talks to the public demo API at <https://bits-api-production.up.railway.app>. Railway deploys from `main` and runs `python scripts/serve.py` on port 8000 to start the API and sample target. The Railway console requires sign-in. Admins can publish policies, approvers can decide approvals and submitters can register changes and run validations. For hosted logins use independent random 192-bit tokens. Set AUTH_ENABLED=true and BITS_&lt;ROLE&gt;_SHA256 to the hex digest of SHA-256 over the lowercase username followed by its token, using uppercase role names in variable names. Rotate a login by replacing its digest and redeploying. Railway keeps the SQLite database and target version files on the bits-data volume across redeploys. The Render blueprint is an alternate deployment. To point the console at a backend on your own machine,
 enter `http://127.0.0.1:8000` on its Connection page and run `make console-stack` (Chrome,
 Firefox or Edge; Safari blocks public pages from calling `127.0.0.1`).
 

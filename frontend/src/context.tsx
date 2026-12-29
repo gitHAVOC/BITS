@@ -58,6 +58,12 @@ export function AppProvider({ children, fetcher }: { children: ReactNode; fetche
   const [apiBase, setApiBaseState] = useState<string>(initialApiBase);
   const setApiBase = (value: string) => {
     const clean = value.trim().replace(/\/+$/, "");
+    if (clean !== apiBase) {
+      setKeys([]);
+      setActiveKeyValue(null);
+      setTarget(null);
+      setConfig(null);
+    }
     setApiBaseState(clean);
     try {
       // Remember only a deliberate choice (a URL, never a key); the default is not stored.

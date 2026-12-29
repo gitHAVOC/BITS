@@ -20,7 +20,7 @@ const TOOLS = [
 
 export function App() {
   const route = useRoute();
-  const { needsKey, config, configError, apiUp, activeKey, target, api } = useApp();
+  const { needsKey, config, configError, apiUp, activeKey, target, api, keys, removeKey } = useApp();
   const path = route[0] === "target" ? "dashboard" : route.join("/");
   const dashboard = TOOLS.some(([href]) => href === path) || needsKey || !!configError;
 
@@ -46,12 +46,14 @@ export function App() {
         Skip to content
       </a>
       <header className="topbar">
-        <div className="brand"><span className="brand-mark" aria-hidden="true" /><span>Design and Development of a Risk-Based Automated Framework for Software Change Validation and Deployment Verification</span></div>
+        <div className="brand"><span>Design and Development of a Risk-Based Automated Framework for Software Change Validation and Deployment Verification</span></div>
         <nav aria-label="Main">
           <a href="#/changes" aria-current={!dashboard ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg>Changes</a>
           <a href="#/dashboard" aria-current={dashboard ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z"/></svg>Dashboard</a>
         </nav>
-        <span className="workspace-name">BITS</span></header>
+        {activeKey ? <button type="button" onClick={() => keys.forEach(k => removeKey(k.key))}>
+          Sign out · {activeKey.role}
+        </button> : <span className="workspace-name">BITS</span>}</header>
       <main id="main" tabIndex={-1} className="stack">
         {!dashboard && (
           <nav className="tabs" aria-label="Changes">
