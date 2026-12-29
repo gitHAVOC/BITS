@@ -21,17 +21,28 @@ export function ChangesPage() {
 
   return (
     <div className="stack">
-      <h1>Changes</h1>
+      <div className="list-bar"><h1>Changes {data && <span className="record-count">{data.total}</span>}</h1>
       <div className="segmented" role="group" aria-label="Filter by tier">
         {["ALL", "LOW", "MEDIUM", "HIGH"].map((t) => (
           <button key={t} type="button" aria-pressed={tier === t} onClick={() => { setTier(t); setPage(1); }}>
             {t === "ALL" ? "All tiers" : t}
           </button>
         ))}
-      </div>
+      </div></div>
       <ErrorNote error={error} />
       <Card>
-        {data && data.items.length === 0 && <p className="muted">No changes yet. Register one to start testing.</p>}
+        {data && data.items.length === 0 && <div className="empty-list">
+            <svg aria-hidden="true" viewBox="0 0 96 80" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <circle cx="48" cy="40" r="38" fill="currentColor" opacity=".08" stroke="none"/>
+              <rect x="27" y="14" width="42" height="52" rx="5" fill="var(--surface)"/>
+              <rect x="39" y="10" width="18" height="9" rx="3" fill="var(--surface)"/>
+              <path d="M36 30h24M36 39h18M36 48h11"/>
+              <circle cx="67" cy="56" r="14" fill="#86edbd"/><path d="m60 56 5 5 9-10" stroke="#103b37"/>
+            </svg>
+            <h2>{tier === "ALL" ? "No changes yet" : "No matching changes"}</h2>
+            <p className="muted">{tier === "ALL" ? "Register a change to review its risk and required checks." : "Choose another risk tier to see more records."}</p>
+            {tier === "ALL" && <a href="#/changes/new">Register a change →</a>}
+          </div>}
         {data && data.items.length > 0 && (
           <div className="table-wrap">
             <table>

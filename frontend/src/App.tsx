@@ -46,12 +46,12 @@ export function App() {
         Skip to content
       </a>
       <header className="topbar">
-        <div className="brand"><span className="brand-mark" aria-hidden="true" />Change Validation · v2</div>
+        <div className="brand"><span className="brand-mark" aria-hidden="true" />Change Validation <small>v2</small></div>
         <nav aria-label="Main">
-          <a href="#/changes" aria-current={!dashboard ? "page" : undefined}>Changes</a>
-          <a href="#/dashboard" aria-current={dashboard ? "page" : undefined}>Dashboard</a>
+          <a href="#/changes" aria-current={!dashboard ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg>Changes</a>
+          <a href="#/dashboard" aria-current={dashboard ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z"/></svg>Dashboard</a>
         </nav>
-      </header>
+        <span className="workspace-name">BITS</span></header>
       <main id="main" tabIndex={-1} className="stack">
         {!dashboard && (
           <nav className="tabs" aria-label="Changes">
